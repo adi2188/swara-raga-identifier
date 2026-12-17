@@ -31,12 +31,30 @@ function show(){
 $('sa').onchange=show
 function wav(x){
  const b=new ArrayBuffer(44+2*x.length),v=new DataView(b)
- ;[...'RIFF    WAVEfmt                 data'].forEach((c,i)=>v.setUint8(i,c.charCodeAt()))
+ for(const [offset,tag] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']]){
+  for(let i=0;i<4;i++)v.setUint8(offset+i,tag.charCodeAt(i))
+ }
  for(const [i,n] of [[4,b.byteLength-8],[16,16],[20,65537],[24,16000],[28,32000],[32,1048578],[40,b.byteLength-44]])v.setUint32(i,n,true)
  x.forEach((a,i)=>v.setInt16(44+i*2,a*32767,true))
  return new Blob([b],{type:'audio/wav'})
 }
-async function analyze(file,label,play=false){
+let active
+function syncButtons(){
+ for(const b of $('samples').children){
+  const playing=b===active&&!audio.paused
+  b.querySelector('i').textContent=playing?'Ⅱ':'▶'
+  b.setAttribute('aria-label',(playing?'Pause ':'Play ')+b.querySelector('span').textContent)
+ }
+}
+audio.onplay=audio.onpause=audio.onended=syncButtons
+function playSample(){
+ const current=active
+ $('notice').textContent=''
+ audio.play().catch(error=>{
+  if(current===active&&error.name!=='AbortError')$('notice').textContent='Playback failed. Try the audio player above or check your browser’s sound permissions.'
+ })
+}
+async function analyze(file,label,button){
  if(busy||!file)return
  busy=true;audio.pause();$('results').hidden=true;$('start').hidden=false
  const status=$('status')
@@ -45,7 +63,8 @@ async function analyze(file,label,play=false){
  if(file.size>50e6)throw Error('Please select a file under 50 MB.')
  if(url)URL.revokeObjectURL(url)
  audio.src=url=URL.createObjectURL(file)
- if(play)audio.play().catch(()=>{})
+ active=button;syncButtons();$('notice').textContent=''
+ if(button)playSample()
  const ctx=new OfflineAudioContext(1,1,16000)
  const data=await ctx.decodeAudioData(await file.arrayBuffer())
  const x=data.getChannelData(0).subarray(0,16000*120)
@@ -53,7 +72,7 @@ async function analyze(file,label,play=false){
  if(notes.length<6||new Set(notes.map(n=>n.p%12)).size<4)throw Error('Too few stable notes. Try a longer, clearer solo melody.')
  $('title').textContent=label||file.name;$('sa').value=-1;show()
  $('start').hidden=true;$('results').hidden=false;status.textContent=''
- }catch(e){audio.pause();status.textContent=e.constructor===Error?e.message:'Unable to decode audio. Try a WAV or MP3 file.'}
+ }catch(e){audio.pause();active=null;syncButtons();status.textContent=e.constructor===Error?e.message:'Unable to decode audio. Try a WAV or MP3 file.'}
  finally{busy=false}
 }
 $('reset').onclick=()=>{audio.pause();$('results').hidden=true;$('start').hidden=false}
@@ -66,6 +85,9 @@ zone.ondrop=e=>{e.preventDefault();zone.ondragleave();analyze(e.dataTransfer.fil
 ;[['Yaman',[-1,2,4,6,7,9,11,12,11,9,7,6,4,2,0]],['Bhupali',[0,2,4,7,9,12,9,7,4,2,0]],['Malkauns',[0,3,5,8,10,12,10,8,5,3,0]]].forEach(([name,s],i)=>{
  let b=document.createElement('button');b.className='row'
  b.innerHTML='<i class="play">▶</i><span>Raga '+name+'</span>'+bars(38,32,i+1)+'<small>0:0'+Math.round(s.length*.45)+'</small>'
- b.onclick=()=>analyze(wav(sample(s,261.63)),name+' sample',true)
+ b.onclick=()=>{
+  if(active===b) return audio.paused?playSample():audio.pause()
+  analyze(wav(sample(s,261.63)),name+' sample',b)
+ }
  $('samples').append(b)
 })
