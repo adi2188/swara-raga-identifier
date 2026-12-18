@@ -1,0 +1,78 @@
+"""Shared log-linear ranker with latent tonic. Run from the Swara checkout."""
+import json, sys, re, hashlib, csv
+from pathlib import Path
+from collections import Counter
+import numpy as np
+from scipy.optimize import minimize
+from scipy.special import logsumexp
+from sklearn.model_selection import GroupKFold
+
+def read(root):
+    records, seen, examples = [],set(),[]
+    for path in sorted(root.glob('*.pcm.fit')):
+        key=path.name.split('.')[0]
+        _,label,artist,url,source=json.loads((root/(key+'.json')).read_text())
+        data=(root/(key+'.pcm')).read_bytes()
+        digest=hashlib.sha256(data).hexdigest()
+        if digest in seen: continue
+        seen.add(digest)
+        # Keep repeated artist tags across VPL and essay excerpts in one fold.
+        tag=re.split('[_-]',url.split('/')[-1])[0].lower()
+        tag={'mm':'mansur','kg':'kumar','dvp':'paluskar','dvpaluskar':'paluskar','nazsal':'salamat'}.get(tag,tag)
+        rows=sorted(json.loads(path.read_text()))
+        names=sorted(set(r[0] for r in rows))
+        assert len(rows)==len(names)*12 and label in names
+        records.append([label,artist,url,source,tag,len(data)/32000,digest])
+        examples.append([r[2] for r in rows])
+    X=np.asarray(examples,float).reshape(len(records),len(names),12,-1)
+    assert np.isfinite(X).all()
+    return records,names,X,np.array([names.index(r[0]) for r in records])
+
+def fit(x,y):
+    # Optimize the marginal likelihood of the annotated raga, summing over Sa.
+    scale=x.std(axis=(0,1,2)).clip(.025)
+    z=x/scale
+    idx=np.arange(len(y))
+    prior=np.zeros(len(scale))
+    prior[0]=12*scale[0]
+    prior[4]=5*scale[4]
+    def loss(w):
+        logits=z@w
+        total=logsumexp(logits,axis=(1,2))
+        target=logsumexp(logits[idx,y],axis=1)
+        delta=np.exp(logits-total[:,None,None])
+        delta[idx,y]-=np.exp(logits[idx,y]-target[:,None])
+        penalty=w-prior
+        return (total-target).sum()+penalty@penalty, np.einsum('ijk,ijkl->l',delta,z)+2*penalty
+    opt=minimize(loss,prior,jac=True,method='L-BFGS-B')
+    assert opt.success,opt.message
+    return opt.x/scale
+
+def evaluate(records,names,X,y):
+    predictions=np.empty(y.shape,int)
+    orders=[]
+    for r in records:r.append(None)
+    for fold,(tr,te) in enumerate(GroupKFold(5).split(X,y,[r[4] for r in records])):
+        w=fit(X[tr],y[tr])
+        for i in te:
+            records[i][-1]=fold
+            predictions[i]=np.argmax((X[i]@w).max(axis=1))
+            orders.append((i,np.argsort(-(X[i]@w).max(axis=1))))
+    baseline=X[:,:,:,0].max(axis=2).argmax(axis=1)
+    metrics=dict(count=len(y),catalogue=sum('/vpl/' in r[3] for r in records),
+                 hours=round(sum(r[5] for r in records)/3600,2),
+                 labels=dict(Counter(r[0] for r in records)),
+                 top1=int(sum(predictions==y)),top3=sum(int(y[i] in order[:3]) for i,order in orders),
+                 rules=int(sum(baseline==y)))
+    print(metrics)
+    with open('ml/evaluation.csv','w') as out:
+        writer=csv.writer(out,lineterminator='\n')
+        writer.writerow('label artist url source group seconds hash fold predicted rules'.split())
+        for r,p,b in zip(records,predictions,baseline):writer.writerow(r+[names[p],names[b]])
+    return metrics
+
+if __name__=='__main__':
+    records,names,X,y=read(Path(sys.argv[1]))
+    metrics=evaluate(records,names,X,y)
+    model=dict(weights=fit(X,y).tolist(),metrics=metrics)
+    Path('dist/model.js').write_text('const model='+json.dumps(model,indent=2)+'\n')

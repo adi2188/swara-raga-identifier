@@ -19,14 +19,26 @@ $('wave').innerHTML=bars(35,60,0)
 western.forEach((w,i)=>$('sa').add(new Option(w,i)))
 const spell=s=>[...s].map(c=>names[keys.indexOf(c)]).join(' ')
 function guide(lib){
- $('content').innerHTML=lib?'<h2>Raga library</h2><p>16 simplified ascending and descending patterns. Lowercase notes are komal. Ma♯ is tivra.</p>'+library.map(([n,u,d])=>'<details><summary>'+n+'</summary><p>'+spell(u)+'<br>'+spell(d)+'</p></details>').join(''):'<h2>How it works</h2><p>Choose a clear solo passage, ideally 20–60 seconds long. Your browser decodes the first two minutes and measures repeating waveform patterns every 30 milliseconds to estimate the fundamental pitch.</p><p>Swara groups stable pitches into notes, estimates tuning and tries twelve possible tonics. It ranks 16 ragas by note duration, scale coverage, ascending and descending movements, characteristic phrases and emphasis on Sa.</p><p>Results are suggestions. Glides, accompaniment and shared scales can confuse the analysis. Set Sa manually if you know it. Lowercase notes are komal and Ma♯ is tivra.</p>'
+ const m=model.metrics
+ $('content').innerHTML=lib?
+  `<h2>Raga library</h2><p>${library.length} simplified patterns. Lowercase notes are komal. Ma♯ is tivra.</p>`+
+  library.map(([n,u,d,phrases,,article])=>`<details><summary>${n}</summary>
+   <p>Ascent · ${spell(u)}<br>Descent · ${spell(d)}</p>
+   <p>Phrase cues<br>${phrases.split(' ').map(spell).join(' · ')}</p>
+   <p>${m.labels[n]||0} training excerpts ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
+  `<h2>How it works</h2>
+   <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara measures pitch every 30 ms and checks sustained spectral peaks for a possible drone.</p>
+   <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
+   <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>.</p>
+   <p>In five-fold testing grouped by performer tags, the correct raga ranked first for ${m.top1} of ${m.count} excerpts and in the top three for ${m.top3}. These results may differ on new performances. Shared scales, accompaniment and ragas outside the library can lead to incorrect matches.</p>`
  $('info').showModal()
 }
 let notes,busy=false,url
 function show(){
- const ranked=rank(notes,+$('sa').value),best=ranked[0],others=ranked.filter(r=>r.sa===best.sa).slice(1,3)
+ const ranked=recognize(notes,+$('sa').value),best=ranked[0]
+ const others=[...new Set(ranked.map(r=>r.name))].slice(1,3)
  $('sa').options[0].text='Auto'+($('sa').value==-1?' · '+western[best.sa]:'')
- $('report').innerHTML='<small>'+(best.fit<.8||best.score-ranked[1].score<.04?'Uncertain match':'Closest match')+'</small><h2>Raga '+best.name+'</h2><p>'+Math.round(best.fit*100)+'% of weighted notes fit this scale. '+(best.hits.length?'Matched phrases include '+best.hits.map(spell).join(', ')+'.':'No signature phrase detected.')+'<br>Other candidates at this Sa include '+others.map(r=>r.name).join(' and ')+'.</p><b>Detected swaras</b><p>'+spell(best.seq.slice(0,42))+(notes.length>42?' …':'')+'</p><details><summary>All '+notes.length+' notes and frequencies</summary><table><tr><th>Time</th><th>Swara</th><th>Pitch</th><th>Hz</th></tr>'+notes.map((n,i)=>'<tr><td>'+n.t.toFixed(2)+'s</td><td>'+spell(best.seq[i])+'</td><td>'+western[n.p%12]+(Math.floor(n.p/12)-1)+'</td><td>'+n.hz.toFixed(1)+'</td></tr>').join('')+'</table></details><small>First 2 minutes maximum · A clear solo melody works best.</small>'
+ $('report').innerHTML='<small>'+(best.fit<.8||best.logit-ranked[1].logit<1?'Uncertain match':'Closest match')+'</small><h2>Raga '+best.name+'</h2><p>'+Math.round(best.fit*100)+'% of weighted notes fit this scale. The percentage measures note overlap. '+(best.hits.length?'Matched phrases include '+best.hits.map(spell).join(', ')+'.':'No signature phrase detected.')+'<br>Other possible ragas include '+others.join(' and ')+'.</p><b>Detected swaras</b><p>'+spell(best.seq.slice(0,42))+(notes.length>42?' …':'')+'</p><details><summary>All '+notes.length+' notes and frequencies</summary><table><tr><th>Time</th><th>Swara</th><th>Pitch</th><th>Hz</th></tr>'+notes.map((n,i)=>'<tr><td>'+n.t.toFixed(2)+'s</td><td>'+spell(best.seq[i])+'</td><td>'+western[n.p%12]+(Math.floor(n.p/12)-1)+'</td><td>'+n.hz.toFixed(1)+'</td></tr>').join('')+'</table></details><small>'+(notes.seconds<10?'Short clip · Using phrase and scale rules':'Learned ranking · First 2 minutes maximum')+'</small>'
 }
 $('sa').onchange=show
 function wav(x){

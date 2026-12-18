@@ -1,19 +1,23 @@
 const keys='SrRgGmMPdDnN', names='Sa re Re ga Ga Ma Ma♯ Pa dha Dha ni Ni'.split(' '), western='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')
 const library=[
-['Yaman','NRGMDNS','SNDPMGRS','NRG RGM GMP MGR'],
-['Bhupali','SRGPDS','SDPGRS','GRS DSR PGR'],
-['Bhairav','SrGmPdNS','SNdPmGrS','Gmr rGS GrS Pdm'],
-['Malkauns','SgmdnS','SndmgS','gmd mdn dmg mgS'],
-['Bageshri','SgmDnS','SnDmPmgRS','gmD DmP mgR gRS'],
+['Tilak Kamod','SRGSRmPNS','SPDmGSRGSN','SRGS RGSN RPmG SPDm DmG','NGS','des'],
+['Des','SRmPNS','SnDPmGRS','RmPN nDP PmGR DmGR RnD','RP','des'],
+['Bihag','NSGmPNS','SNDPmGRS','NSG GmG GmP PmG','GN','bihag'],
+['Kedar','SmPDNS','SNDPMmRS','SmP DmS SRSm PMm','mS','kedar'],
+['Yaman','NRGMDNS','SNDPMGRS','NRG RGM MDN MGR','SRGPN','kalyan'],
+['Bhupali','SRGPDS','SDPGRS','DSR GRP PRG GRS PGR','GS','bhoopali'],
+['Bhairav','SrGmPdNS','SNdPmGrS','GmP PGm mGr Gmd','rdS','bhairav'],
+['Malkauns','SgmdnS','SndmgS','dnS ngS gmgS mdm gmd mdn dmg','Sgmdn','malkauns'],
+['Bageshri','SgmDnS','SnDmPmgRS','DnS Sgm gmD DnD Dmg mgR','mS','bageshree'],
 ['Durga','SRmPDS','SDPmRS','RmP DPm mRS'],
-['Kafi','SRgmPDnS','SnDPmgRS','Rgm mgR gRS'],
+['Kafi','SRgmPDnS','SnDPmgRS','Rgm mgR gRS nDnP PDm','PS','kafi'],
 ['Bilawal','SRGmPDNS','SND PmGRS'.replace(' ',''),'GRG mGP DNP'],
-['Khamaj','SGmPDNS','SnDPmGRS','GmP DnD mGR'],
+['Khamaj','SGmPDNS','SnDPmGRS','GmP DnD PDm DmG','G','khamaj'],
 ['Asavari','SRmPdS','SndPmgRS','RmP dPm mgR'],
-['Bhimpalasi','ngmPnS','SnDPmgRS','ngm mPn Pmg'],
-['Marwa','NrGMDNS','SNDMGrS','NrG MDr DMr'],
-['Todi','Sr gMdNS'.replace(' ',''),'SNdPMgrS','rgM Mgr grS'],
-['Bhairavi','SrgmPdnS','SndPmgrS','mgr grS ndP'],
+['Bhimpalasi','ngmPnS','SnDPmgRS','nSg nSm gmn gmP Pmg mgR','mS','bhimpalasi'],
+['Marwa','NrGMDNS','SNDMGrS','DNr NrG GrN DMG MGr','rD','marwa'],
+['Todi','Sr gMdNS'.replace(' ',''),'SNdPMgrS','rgr gMd Mgr grS','gd','todi'],
+['Bhairavi','SrgmPdnS','SndPmgrS','Srg gmd dPm PmP mgr grS','mS','bhairavi'],
 ['Hansadhwani','SRGPNS','SNPGRS','RGP PNP GRS'],
 ['Ahir Bhairav','SrGmPDnS','SnDPmGrS','nrS GrS DnD']
 ]
@@ -46,8 +50,12 @@ async function extract(x,rate,progress){
  for(let i=0,j;i<frames.length;i=j){
  let p=Math.round(frames[i]-offset)
  for(j=i+1;j<frames.length&&Math.round(frames[j]-offset)===p;j++);
- if(j-i>=3)notes.push({p,t:i*hop/rate,hz:440*2**((p+offset-69)/12),len:j-i})
+ const prev=notes.at(-1),gap=prev?i*hop/rate-prev.t-prev.len*hop/rate:1
+ const slide=prev&&Math.abs(prev.p-p)>=2&&gap<.24&&frames.slice(Math.max(0,i-Math.round(gap*rate/hop)),i).some(v=>v>Math.min(prev.p,p)+offset+.45&&v<Math.max(prev.p,p)+offset-.45)
+ if(j-i>=3)notes.push({gap,slide,p,t:i*hop/rate,hz:440*2**((p+offset-69)/12),len:j-i})
  }
+ notes.seconds=x.length/rate
+ if(typeof spectrum==="function")notes.spectrum=spectrum(x,rate,offset)
  return notes
 }
 function rank(notes,tonic=-1){
@@ -57,7 +65,7 @@ function rank(notes,tonic=-1){
  const seq=notes.map(n=>keys[(n.p-sa+120)%12]).join(''), distinct=new Set(seq)
  let weight=0,root=0
  notes.forEach((n,i)=>{let w=Math.sqrt(n.len);weight+=w;if(seq[i]=='S')root+=w})
- for(const [name,up,down,phrases] of library){
+ for(const [name,up,down,phrases,rests="S"] of library){
  const scale=new Set(up+down)
  let fit=0,steps=0,count=0
  notes.forEach((n,i)=>{
@@ -70,7 +78,7 @@ function rank(notes,tonic=-1){
  const hits=phrases.split(' ').filter(s=>seq.includes(s))
  const coverage=[...scale].filter(s=>distinct.has(s)).length/scale.size
  const score=.4*fit/weight+.19*coverage+.16*steps/(count||1)+.13*Math.min(1,hits.length/2)+.08*Math.min(1,root/weight*4)+.04*(seq.endsWith('S')?1:0)
- all.push({name,sa,score,seq,hits,up,down,fit:fit/weight})
+ all.push({coverage,steps:steps/(count||1),phrases,rests,name,sa,score,seq,hits,up,down,fit:fit/weight})
  }
  }
  return all.sort((a,b)=>b.score-a.score)
