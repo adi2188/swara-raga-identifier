@@ -1,7 +1,7 @@
 """Fit regularized pair classifiers, with tonic estimated without test labels."""
 import numpy as np
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import GroupKFold
+
 import json,hashlib,csv
 
 PAIRS=[('Des','Tilak Kamod'),('Bhupali','Deshkar')]
@@ -25,12 +25,10 @@ def infer(Z,scores,y,labels,tr,te):
     base=np.diff(selected[te].max(axis=2),axis=1).ravel()
     return params,base,delta,base+params['strength']*delta
 
-def evaluate_pairs(root,records,names,X,y,fit):
+def evaluate_pairs(root,records,names,X,y,folds,weights):
     ids=np.arange(len(y))
-    groups=[r[4] for r in records]
     curves=np.array([json.loads((root/(hashlib.sha256(r[2].encode()).hexdigest()[:14]+'.pcm.notes.curves')).read_text()) for r in records],dtype=object)
-    scores=X@fit(X,y)
-    folds=[(tr,te,X@fit(X[tr],y[tr])) for tr,te in GroupKFold(5).split(X,y,groups)]
+    scores=X@weights
     output=[]
     audit=[]
     for k,pair in enumerate(PAIRS):

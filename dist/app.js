@@ -18,21 +18,37 @@ function bars(n,h,seed){
 $('wave').innerHTML=bars(35,60,0)
 western.forEach((w,i)=>$('sa').add(new Option(w,i)))
 const spell=s=>[...s].map(c=>names[keys.indexOf(c)]).join(' ')
+const variants={'Bibhas':'Marwa variant','Bilawal':'Shuddha Bilawal','Bhupali':'Bhoopali · Bhoop','Bageshri':'Bageshree','Puriya':'Pooriya','Brindavani Sarang':'Vrindavani Sarang','Des':'Desh','Rageshri':'Rageshree','Hansadhwani':'Hamsadhwani','Pilu':'Piloo','Miyan Malhar':'Miyan ki Malhar','Bhinnashadja':'Bhinn Shadja','Darbari Kanada':'Darbari','Jaunpuri':'Jonpuri','Yaman':'Kalyan'}
 function guide(lib){
  const m=model.metrics
  $('content').innerHTML=lib?
-  `<h2>Raga library</h2><p>${library.length} simplified patterns. Lowercase notes are komal. Ma♯ is tivra.</p>`+
-  library.map(([n,u,d,phrases,,article])=>`<details><summary>${n}</summary>
+  `<h2>Raga library</h2><p>${library.length} ragas. Lowercase notes are komal. Ma♯ is tivra. Counts show the number of training excerpts for each raga.</p>
+   <input id="search" type="search" placeholder="Find a raga" aria-label="Find a raga">
+   <p id="matches" role="status"></p>`+
+  [...library].sort(([a],[b])=>a.localeCompare(b)).map(([n,u,d,phrases,,article])=>`<details data-name="${n} ${variants[n]||''}"><summary>${n} <small>· ${m.labels[n]}</small></summary>
+   ${variants[n]?'<p>'+variants[n]+'</p>':''}
    <p>Ascent · ${spell(u)}<br>Descent · ${spell(d)}</p>
    <p>Phrase cues<br>${phrases.split(' ').map(spell).join(' · ')}</p>
-   <p>${m.labels[n]||0} training excerpts ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
+   <p>${m.labels[n]} training excerpts${m.labels[n]<5?' · Limited data':''} ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
   `<h2>How it works</h2>
    <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara measures pitch every 30 ms and checks sustained spectral peaks for a possible drone.</p>
    <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
    <p>For closely related ragas, the separate comparison combines the general ranking with a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. It always chooses within the selected pair.</p>
    <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>.</p>
    <p>In five-fold testing grouped by performer tags, the correct raga ranked first for ${m.top1} of ${m.count} excerpts and in the top three for ${m.top3}. These results may differ on new performances. Shared scales, accompaniment and ragas outside the library can lead to incorrect matches.</p>`
+ if(lib){
+  const input=$('search'),entries=[...$('content').querySelectorAll('details')]
+  const clean=s=>s.toLowerCase().replace(/[^a-z]/g,'')
+  input.oninput=()=>{
+   const query=clean(input.value)
+   for(const el of entries)el.hidden=!clean(el.dataset.name).includes(query)
+   const count=entries.filter(el=>!el.hidden).length
+   $('matches').textContent=count?count+' of '+entries.length+' ragas':'No matches. Try a shorter spelling.'
+  }
+  input.oninput()
+ }
  $('info').showModal()
+ $('info').scrollTop=0
 }
 let notes,busy=false,url
 function showPair(ranked){

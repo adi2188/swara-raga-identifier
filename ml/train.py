@@ -15,8 +15,10 @@ def read(root):
         _,label,artist,url,source=json.loads((root/(key+'.json')).read_text())
         data=(root/(key+'.pcm')).read_bytes()
         digest=hashlib.sha256(data).hexdigest()
-        if digest in seen: continue
-        seen.add(digest)
+        # An essay and VPL can share an opening but use different durations.
+        prefix=hashlib.sha256(data[:60*32000]).digest()
+        if prefix in seen: continue
+        seen.add(prefix)
         # Keep repeated artist tags across VPL and essay excerpts in one fold.
         tag=re.split('[_-]',url.split('/')[-1])[0].lower()
         tag={'mm':'mansur','kg':'kumar','dvp':'paluskar','dvpaluskar':'paluskar','nazsal':'salamat'}.get(tag,tag)
@@ -24,7 +26,7 @@ def read(root):
         names=sorted(set(r[0] for r in rows))
         assert len(rows)==len(names)*12 and label in names
         records.append([label,artist,url,source,tag,len(data)/32000,digest])
-        examples.append([r[2] for r in rows])
+        examples.append(np.asarray([r[2] for r in rows],dtype=float))
     X=np.asarray(examples,float).reshape(len(records),len(names),12,-1)
     assert np.isfinite(X).all()
     return records,names,X,np.array([names.index(r[0]) for r in records])
@@ -52,9 +54,11 @@ def fit(x,y):
 def evaluate(records,names,X,y):
     predictions=np.empty(y.shape,int)
     orders=[]
+    folds=[]
     for r in records:r.append(None)
     for fold,(tr,te) in enumerate(GroupKFold(5).split(X,y,[r[4] for r in records])):
         w=fit(X[tr],y[tr])
+        folds.append((tr,te,X@w))
         for i in te:
             records[i][-1]=fold
             predictions[i]=np.argmax((X[i]@w).max(axis=1))
@@ -70,10 +74,19 @@ def evaluate(records,names,X,y):
         writer=csv.writer(out,lineterminator='\n')
         writer.writerow('label artist url source group seconds hash fold predicted rules'.split())
         for r,p,b in zip(records,predictions,baseline):writer.writerow(r+[names[p],names[b]])
-    return metrics
+    with open('ml/coverage.csv','w') as f:
+        out=csv.writer(f,lineterminator='\n')
+        out.writerow(['raga','excerpts','performer_tags','top1','top3'])
+        for j,name in enumerate(names):
+            indices=np.where(y==j)[0]
+            out.writerow([name,len(indices),len({records[i][4] for i in indices}),
+                sum(predictions[indices]==j),sum(int(j in order[:3]) for i,order in orders if y[i]==j)])
+    return metrics,folds
 
 if __name__=='__main__':
     records,names,X,y=read(Path(sys.argv[1]))
-    metrics=evaluate(records,names,X,y)
-    model=dict(pairs=evaluate_pairs(Path(sys.argv[1]),records,names,X,y,fit),weights=fit(X,y).tolist(),metrics=metrics)
+    metrics,folds=evaluate(records,names,X,y)
+    weights=fit(X,y)
+    model=dict(pairs=evaluate_pairs(Path(sys.argv[1]),records,names,X,y,folds,weights),
+               weights=weights.tolist(),metrics=metrics)
     Path('dist/model.js').write_text('const model='+json.dumps(model,indent=2)+'\n')
