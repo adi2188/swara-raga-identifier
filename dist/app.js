@@ -31,11 +31,11 @@ function guide(lib){
    <p>Phrase cues<br>${phrases.split(' ').map(spell).join(' · ')}</p>
    <p>${m.labels[n]} training excerpts${m.labels[n]<5?' · Limited data':''} ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
   `<h2>How it works</h2>
-   <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara measures pitch every 30 ms and checks sustained spectral peaks for a possible drone.</p>
+   <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara follows a continuous pitch path every 10 ms, downweights persistent tones, and separates harmonics near that path. The accompaniment is the remaining signal. Combined mode averages the lead and original rankings at each tonic. Its swaras and phrase matches describe the lead. Choose Original mix for the earlier 30 ms pitch detector. Listening and raga analysis have separate controls.</p>
    <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
    <p>For closely related ragas, the separate comparison combines the general ranking with a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. It always chooses within the selected pair.</p>
    <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>.</p>
-   <p>In five-fold testing grouped by performer tags, the correct raga ranked first for ${m.top1} of ${m.count} excerpts and in the top three for ${m.top3}. These results may differ on new performances. Shared scales, accompaniment and ragas outside the library can lead to incorrect matches.</p>`
+   <p>In five-fold testing of the original mix detector grouped by performer tags, the correct raga ranked first for ${m.top1} of ${m.count} excerpts and in the top three for ${m.top3}. The lead model ranked the right raga first on ${leadModel.top1[1]} excerpts and the combined model on ${leadModel.top1[2]}. These results may differ on new performances. Shared scales, accompaniment and ragas outside the library can lead to incorrect matches.</p>`
  if(lib){
   const input=$('search'),entries=[...$('content').querySelectorAll('details')]
   const clean=s=>s.toLowerCase().replace(/[^a-z]/g,'')
@@ -64,14 +64,24 @@ function showPair(ranked){
  <h2>${Math.abs(decision)<1?'Close call · ':''}${winner.name}</h2>
  <p>Within this pair, the combined model favors ${winner.name}. The contour alone favors ${contourChoice} with Sa at ${western[sa]}.</p>
  <details><summary>What to listen for</summary><p>${pair.cues.join(' ')}</p></details>
- <small>Forced choice between these two ragas. In held-out tests, the combined model got ${stats.combined} of ${stats.total} right. The contour alone got ${stats.contour} right. The general model chose correctly ${stats.base} times when restricted to this pair.</small>`
+ <small>Forced choice between these two ragas. In held-out tests using original mix notes, the pair model got ${stats.combined} of ${stats.total} right. The contour alone got ${stats.contour} right. The general model chose correctly ${stats.base} times when restricted to this pair.</small>`
+}
+function currentRanking(tonic){
+ const mode=$('analysis').value
+ if(mode!=='both'&&mode!=='melody')return recognize(notes,tonic)
+ const lead=recognize(notes,tonic,leadModel.weights)
+ if(mode==='melody')return lead
+ // Combine evidence for the same raga AND the same tonic.
+ const mix=new Map(recognize(recording.mix,tonic).map(r=>[r.name+'|'+r.sa,r.logit]))
+ for(const r of lead)r.logit=(r.logit+mix.get(r.name+'|'+r.sa))/2
+ return lead.sort((a,b)=>b.logit-a.logit)
 }
 function show(){
  const previous=$('pair')?.value
- const ranked=recognize(notes,+$('sa').value),best=ranked[0]
+ const ranked=currentRanking(+$('sa').value),best=ranked[0]
  const others=[...new Set(ranked.map(r=>r.name))].slice(1,3)
  $('sa').options[0].text='Auto'+($('sa').value==-1?' · '+western[best.sa]:'')
- $('report').innerHTML='<small>'+(best.fit<.8||best.logit-ranked[1].logit<1?'Uncertain match':'Closest match')+'</small><h2>Raga '+best.name+'</h2><p>'+Math.round(best.fit*100)+'% of weighted notes fit this scale. The percentage measures note overlap. '+(best.hits.length?'Matched phrases include '+best.hits.map(spell).join(', ')+'.':'No signature phrase detected.')+'<br>Other possible ragas include '+others.join(' and ')+'.</p><div id="compare"><label for="pair"><b>Compare melodic contours</b></label><select id="pair"><option value="-1">Choose a raga pair</option><option value="0">Des / Tilak Kamod</option><option value="1">Bhupali / Deshkar</option></select><div id="comparison" aria-live="polite"></div></div><b>Detected swaras</b><p>'+spell(best.seq.slice(0,42))+(notes.length>42?' …':'')+'</p><details><summary>All '+notes.length+' notes and frequencies</summary><table><tr><th>Time</th><th>Swara</th><th>Pitch</th><th>Hz</th></tr>'+notes.map((n,i)=>'<tr><td>'+n.t.toFixed(2)+'s</td><td>'+spell(best.seq[i])+'</td><td>'+western[n.p%12]+(Math.floor(n.p/12)-1)+'</td><td>'+n.hz.toFixed(1)+'</td></tr>').join('')+'</table></details><small>'+(notes.seconds<10?'Short clip · Using phrase and scale rules':'Learned ranking · First 2 minutes maximum')+'</small>'
+ $('report').innerHTML='<small>'+(best.fit<.8||best.logit-ranked[1].logit<1?'Uncertain match':'Closest match')+'</small><h2>Raga '+best.name+'</h2><p>'+Math.round(best.fit*100)+'% of weighted '+($('analysis').value==='mix'?'mix':'lead')+' notes fit this scale. '+(best.hits.length?'Matched phrases include '+best.hits.map(spell).join(', ')+'.':'No signature phrase detected.')+'<br>Other possible ragas include '+others.join(' and ')+'.</p><div id="compare"><label for="pair"><b>Compare melodic contours</b></label><select id="pair"><option value="-1">Choose a raga pair</option><option value="0">Des / Tilak Kamod</option><option value="1">Bhupali / Deshkar</option></select><div id="comparison" aria-live="polite"></div></div><b>Detected swaras</b><p>'+spell(best.seq.slice(0,42))+(notes.length>42?' …':'')+'</p><details><summary>All '+notes.length+' notes and frequencies</summary><table><tr><th>Time</th><th>Swara</th><th>Pitch</th><th>Hz</th></tr>'+notes.map((n,i)=>'<tr><td>'+n.t.toFixed(2)+'s</td><td>'+spell(best.seq[i])+'</td><td>'+western[n.p%12]+(Math.floor(n.p/12)-1)+'</td><td>'+n.hz.toFixed(1)+'</td></tr>').join('')+'</table></details><small>'+(notes.seconds<10?'Short clip · Using phrase and scale rules':'Learned ranking · First 2 minutes maximum')+'</small>'
  if(notes.seconds<10){
   $('compare').textContent='For contour comparisons, choose at least 10 seconds of audio.'
  }else{
@@ -87,7 +97,7 @@ function wav(x){
   for(let i=0;i<4;i++)v.setUint8(offset+i,tag.charCodeAt(i))
  }
  for(const [i,n] of [[4,b.byteLength-8],[16,16],[20,65537],[24,16000],[28,32000],[32,1048578],[40,b.byteLength-44]])v.setUint32(i,n,true)
- x.forEach((a,i)=>v.setInt16(44+i*2,a*32767,true))
+ x.forEach((a,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,a))*32767,true))
  return new Blob([b],{type:'audio/wav'})
 }
 let active
@@ -113,21 +123,28 @@ async function analyze(file,label,button){
  status.textContent='Reading audio…'
  try{
  if(file.size>50e6)throw Error('Please select a file under 50 MB.')
+ releaseStems()
  if(url)URL.revokeObjectURL(url)
  audio.src=url=URL.createObjectURL(file)
  active=button;syncButtons();$('notice').textContent=''
  if(button)playSample()
  const ctx=new OfflineAudioContext(1,1,16000)
  const data=await ctx.decodeAudioData(await file.arrayBuffer())
- const x=data.getChannelData(0).subarray(0,16000*120)
- notes=await extract(x,16000,p=>status.textContent='Analyzing '+p+'%')
- if(notes.length<6||new Set(notes.map(n=>n.p%12)).size<4)throw Error('Too few stable notes. Try a longer, clearer solo melody.')
- $('title').textContent=label||file.name;$('sa').value=-1;$('report').replaceChildren();show()
+ const x=data.getChannelData(0).slice(0,16000*120)
+ if(!x.length)throw Error('Empty audio file.')
+ for(let c=1;c<data.numberOfChannels;c++){
+  const channel=data.getChannelData(c)
+  for(let i=0;i<x.length;i++)x[i]+=channel[i]
+ }
+ if(data.numberOfChannels>1)for(let i=0;i<x.length;i++)x[i]/=data.numberOfChannels
+ const tracks=await trackRecording(x,p=>status.textContent='Tracking lead melody · '+p+'%')
+ $('title').textContent=label||file.name;$('sa').value=-1
  $('start').hidden=true;$('results').hidden=false;status.textContent=''
- }catch(e){audio.pause();active=null;syncButtons();status.textContent=e.constructor===Error?e.message:'Unable to decode audio. Try a WAV or MP3 file.'}
+ installTracks(x,tracks)
+ }catch(e){$('results').hidden=true;$('start').hidden=false;audio.pause();active=null;syncButtons();status.textContent=e.constructor===Error?e.message:'Unable to decode audio. Try a WAV or MP3 file.'}
  finally{busy=false}
 }
-$('reset').onclick=()=>{audio.pause();$('results').hidden=true;$('start').hidden=false}
+$('reset').onclick=()=>{audio.pause();releaseStems();audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);url=null;active=null;syncButtons();$('results').hidden=true;$('start').hidden=false}
 $('browse').onclick=()=>$('file').click()
 $('file').onchange=e=>{analyze(e.target.files[0]);e.target.value=''}
 const zone=$('drop')
@@ -143,3 +160,31 @@ zone.ondrop=e=>{e.preventDefault();zone.ondragleave();analyze(e.dataTransfer.fil
  }
  $('samples').append(b)
 })
+const demo=document.createElement('button')
+demo.className='row'
+demo.innerHTML='<i class="play">▶</i><span>Tilak Kamod with drone and percussion</span>'+bars(38,32,1)+'<small>0:14</small>'
+demo.onclick=()=>{
+ if(active===demo)return audio.paused?playSample():audio.pause()
+ analyze(wav(accompaniedExample()),'Accompanied Tilak Kamod',demo)
+}
+$('samples').append(demo)
+
+// A repeatable accompanied example so listeners can audition the separation.
+function accompaniedExample(){
+ const phrase=[-1,0,2,4,0,-1,0,2,5,7,11,12,7,9,5,4,0,2,4,0,-1,0,2,4,0,-1,0]
+ const size=8000,x=new Float32Array(size*phrase.length)
+ let phase=0,seed=1
+ for(let i=0;i<x.length;i++){
+  const t=i/16000,index=Math.floor(i/size),local=(i%size)/16000
+  const note=phrase[index],last=phrase[Math.max(0,index-1)]
+  const pitch=note+(last-note)*Math.max(0,1-local/.085)**2+.07*Math.sin(t*31)
+  phase+=2*Math.PI*261.626*2**(pitch/12)/16000
+  const envelope=Math.min(1,local*32,(.5-local)*22)*Math.exp(-local)
+  const voice=envelope*(.32*Math.sin(phase)+.14*Math.sin(2*phase)+.05*Math.sin(3*phase))
+  const drone=.19*Math.sin(2*Math.PI*130.813*t)+.12*Math.sin(2*Math.PI*196*t)
+  seed=seed*16807%2147483647
+  const rhythm=(.11*Math.sin(2*Math.PI*88*t)+.13*(seed/2147483647-.5))*Math.exp(-local*22)
+  x[i]=(voice+drone+rhythm)*Math.min(1,t*10,(x.length-i)/2400)
+ }
+ return x
+}

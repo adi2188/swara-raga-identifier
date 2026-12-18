@@ -14,7 +14,7 @@ const document={
  getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)}
 }
 const ctx=vm.createContext({document,Option:function(){}})
-for(const f of ['features','model','engine','contour','app']){
+for(const f of ['features','model','lead-model','engine','contour','app']){
  vm.runInContext(fs.readFileSync('dist/'+f+'.js','utf8'),ctx)
 }
 const {library,keys,model}=vm.runInContext('({library,keys,model})',ctx)

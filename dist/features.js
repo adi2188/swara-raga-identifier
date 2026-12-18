@@ -72,13 +72,13 @@ function features(notes,r){
  return result
 }
 
-function recognize(notes,tonic=-1){
+function recognize(notes,tonic=-1,weights=model.weights){
  const candidates=rank(notes,tonic)
  // Below the minimum training duration spectral persistence is unreliable.
  if(notes.seconds<10){for(const r of candidates)r.logit=25*r.score;return candidates}
  for(const r of candidates){
   const vector=features(notes,r)
-  r.logit=vector.reduce((sum,x,i)=>sum+x*model.weights[i],0)
+  r.logit=vector.reduce((sum,x,i)=>sum+x*weights[i],0)
  }
  return candidates.sort((a,b)=>b.logit-a.logit)
 }

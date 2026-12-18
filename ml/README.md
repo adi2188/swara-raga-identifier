@@ -31,3 +31,32 @@ The comparison rows use the same five grouped folds as the general evaluation. E
 | Bhupali / Deshkar | 21/28 | 22/28 | 22/28 |
 
 See pair-evaluation.csv for individual predictions. Full-library top-one accuracy was 148/507, with 263/507 in the first three. The prior dataset and candidate set differed, so past accuracy figures are not a controlled comparison. Run node ml/verify.js corpus/*.pcm to check browser feature parity.
+
+## Continuous pitch and lead separation
+
+The browser decodes up to two minutes of analysis input into 16 kHz mono. Playback of the original retains the full file. The worker runs dist/melody.js with centered 1,024-sample Hann windows and a 160-sample hop. Peak interpolation and harmonic support propose fundamentals from roughly 75 Hz to 1.2 kHz. A dynamic program selects a continuous path with an unvoiced state. A background estimate suppresses persistent peaks, and a low-novelty check allows gaps during a steady drone. The pitch CSV has one row per 10 ms and a blank frequency for gaps. The analysis window spans 64 ms, so adjacent estimates overlap substantially.
+
+The lead waveform uses soft masks around the tracked harmonics and overlap-add synthesis with the original phase. The backing track is the residual. The two sum to the mono input before WAV quantization and clipping. These are estimates. Coincident harmonics, loud moving accompaniment, missing fundamentals and sustained tones can cause leakage or incorrect pitch selection. A single pitch path cannot follow multiple independent soloists.
+
+The lead classifier uses stable runs of at least 80 ms from the continuous track. It retains the original spectral summary for drone and tonic evidence. The CSV and graph preserve the unrounded path. Combined mode averages scores for each raga and tonic before sorting. It uses lead notes for swara and phrase displays. The original mix option preserves the previous analysis. Short clips under ten seconds use the selected note source with the rules scorer. Pair classifiers retain their original training and should be considered exploratory on lead notes.
+
+After the main training run, reproduce lead training from the same PCM cache with the following commands.
+
+```sh
+node ml/lead.js corpus/*.pcm
+OPENBLAS_NUM_THREADS=1 python ml/lead_eval.py corpus
+node test-melody.js
+node test-listen.js
+```
+
+The first command skips waveform rendering while retaining the same pitch estimates. The second uses the exact fold assignments from evaluation.csv, checks the original predictions, writes lead-evaluation.csv and refits dist/lead-model.js. Test clips with insufficient stable lead notes fall back to mix predictions. These tests use raga labels only. They cannot establish separation quality or pitch accuracy on the archive because it has no reference stems or frame-level pitch annotations.
+
+On the 507 deduplicated recordings, all had enough lead notes. The existing performer-grouped evaluation returned the following counts. Combined is the default for recordings of at least ten seconds when both tracks are usable. The same evaluation informed that default, so these are development results.
+
+| Source | First choice | First three |
+| --- | ---: | ---: |
+| Original mix | 148 | 263 |
+| Lead | 141 | 256 |
+| Combined | 149 | 281 |
+
+The six-second synthetic regression test combines a sliding tone with vibrato, a two-tone drone and rhythmic noise. The pitch test measures absolute cents error against the known instantaneous fundamental. The waveform gain is ten times the base-10 log of the original squared error divided by the separated squared error, using the known dry melody as reference. The separate pause and sustained-tone tests exercise unvoiced detection.
