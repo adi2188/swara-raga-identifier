@@ -1,4 +1,5 @@
 """Shared log-linear ranker with latent tonic. Run from the Swara checkout."""
+from pairs import evaluate_pairs
 import json, sys, re, hashlib, csv
 from pathlib import Path
 from collections import Counter
@@ -74,5 +75,5 @@ def evaluate(records,names,X,y):
 if __name__=='__main__':
     records,names,X,y=read(Path(sys.argv[1]))
     metrics=evaluate(records,names,X,y)
-    model=dict(weights=fit(X,y).tolist(),metrics=metrics)
+    model=dict(pairs=evaluate_pairs(Path(sys.argv[1]),records,names,X,y,fit),weights=fit(X,y).tolist(),metrics=metrics)
     Path('dist/model.js').write_text('const model='+json.dumps(model,indent=2)+'\n')

@@ -29,16 +29,40 @@ function guide(lib){
   `<h2>How it works</h2>
    <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara measures pitch every 30 ms and checks sustained spectral peaks for a possible drone.</p>
    <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
+   <p>For closely related ragas, the separate comparison combines the general ranking with a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. It always chooses within the selected pair.</p>
    <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>.</p>
    <p>In five-fold testing grouped by performer tags, the correct raga ranked first for ${m.top1} of ${m.count} excerpts and in the top three for ${m.top3}. These results may differ on new performances. Shared scales, accompaniment and ragas outside the library can lead to incorrect matches.</p>`
  $('info').showModal()
 }
 let notes,busy=false,url
+function showPair(ranked){
+ const index=Number($('pair').value)
+ if(index<0){
+  $('comparison').textContent='Select a pair only if you suspect one of these ragas.'
+  return
+ }
+ const pair=comparisons[index], stats=model.pairs[index]
+ const {winner,sa,delta,decision}=comparePair(notes,ranked,index)
+ const contourChoice=pair.names[Number(delta>0)]
+ $('comparison').innerHTML=`
+ <h2>${Math.abs(decision)<1?'Close call · ':''}${winner.name}</h2>
+ <p>Within this pair, the combined model favors ${winner.name}. The contour alone favors ${contourChoice} with Sa at ${western[sa]}.</p>
+ <details><summary>What to listen for</summary><p>${pair.cues.join(' ')}</p></details>
+ <small>Forced choice between these two ragas. In held-out tests, the combined model got ${stats.combined} of ${stats.total} right. The contour alone got ${stats.contour} right. The general model chose correctly ${stats.base} times when restricted to this pair.</small>`
+}
 function show(){
+ const previous=$('pair')?.value
  const ranked=recognize(notes,+$('sa').value),best=ranked[0]
  const others=[...new Set(ranked.map(r=>r.name))].slice(1,3)
  $('sa').options[0].text='Auto'+($('sa').value==-1?' · '+western[best.sa]:'')
- $('report').innerHTML='<small>'+(best.fit<.8||best.logit-ranked[1].logit<1?'Uncertain match':'Closest match')+'</small><h2>Raga '+best.name+'</h2><p>'+Math.round(best.fit*100)+'% of weighted notes fit this scale. The percentage measures note overlap. '+(best.hits.length?'Matched phrases include '+best.hits.map(spell).join(', ')+'.':'No signature phrase detected.')+'<br>Other possible ragas include '+others.join(' and ')+'.</p><b>Detected swaras</b><p>'+spell(best.seq.slice(0,42))+(notes.length>42?' …':'')+'</p><details><summary>All '+notes.length+' notes and frequencies</summary><table><tr><th>Time</th><th>Swara</th><th>Pitch</th><th>Hz</th></tr>'+notes.map((n,i)=>'<tr><td>'+n.t.toFixed(2)+'s</td><td>'+spell(best.seq[i])+'</td><td>'+western[n.p%12]+(Math.floor(n.p/12)-1)+'</td><td>'+n.hz.toFixed(1)+'</td></tr>').join('')+'</table></details><small>'+(notes.seconds<10?'Short clip · Using phrase and scale rules':'Learned ranking · First 2 minutes maximum')+'</small>'
+ $('report').innerHTML='<small>'+(best.fit<.8||best.logit-ranked[1].logit<1?'Uncertain match':'Closest match')+'</small><h2>Raga '+best.name+'</h2><p>'+Math.round(best.fit*100)+'% of weighted notes fit this scale. The percentage measures note overlap. '+(best.hits.length?'Matched phrases include '+best.hits.map(spell).join(', ')+'.':'No signature phrase detected.')+'<br>Other possible ragas include '+others.join(' and ')+'.</p><div id="compare"><label for="pair"><b>Compare melodic contours</b></label><select id="pair"><option value="-1">Choose a raga pair</option><option value="0">Des / Tilak Kamod</option><option value="1">Bhupali / Deshkar</option></select><div id="comparison" aria-live="polite"></div></div><b>Detected swaras</b><p>'+spell(best.seq.slice(0,42))+(notes.length>42?' …':'')+'</p><details><summary>All '+notes.length+' notes and frequencies</summary><table><tr><th>Time</th><th>Swara</th><th>Pitch</th><th>Hz</th></tr>'+notes.map((n,i)=>'<tr><td>'+n.t.toFixed(2)+'s</td><td>'+spell(best.seq[i])+'</td><td>'+western[n.p%12]+(Math.floor(n.p/12)-1)+'</td><td>'+n.hz.toFixed(1)+'</td></tr>').join('')+'</table></details><small>'+(notes.seconds<10?'Short clip · Using phrase and scale rules':'Learned ranking · First 2 minutes maximum')+'</small>'
+ if(notes.seconds<10){
+  $('compare').textContent='For contour comparisons, choose at least 10 seconds of audio.'
+ }else{
+  $('pair').value=previous??String(comparisons.findIndex(p=>p.names.includes(best.name)))
+  $('pair').onchange=()=>showPair(ranked)
+  showPair(ranked)
+ }
 }
 $('sa').onchange=show
 function wav(x){
@@ -82,7 +106,7 @@ async function analyze(file,label,button){
  const x=data.getChannelData(0).subarray(0,16000*120)
  notes=await extract(x,16000,p=>status.textContent='Analyzing '+p+'%')
  if(notes.length<6||new Set(notes.map(n=>n.p%12)).size<4)throw Error('Too few stable notes. Try a longer, clearer solo melody.')
- $('title').textContent=label||file.name;$('sa').value=-1;show()
+ $('title').textContent=label||file.name;$('sa').value=-1;$('report').replaceChildren();show()
  $('start').hidden=true;$('results').hidden=false;status.textContent=''
  }catch(e){audio.pause();active=null;syncButtons();status.textContent=e.constructor===Error?e.message:'Unable to decode audio. Try a WAV or MP3 file.'}
  finally{busy=false}

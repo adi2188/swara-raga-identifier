@@ -5,14 +5,29 @@ Run from the site checkout with Node 24, Python 3, NumPy, SciPy, scikit-learn 1.
 1. Create a fresh working directory for cached inputs with python ml/collect.py. It reads the Hindustani section of the [VPL catalogue](https://www.parrikar.org/vpl/catalogue/) and selected [essays](https://www.parrikar.org/vault/).
 2. Run python ml/audio.py to take at most 90 seconds per selected recording. VPL labels come from link text. Article selections use matching filename suffixes and may contain label noise. The inputs change if the archive changes.
 3. Run node ml/export.js corpus/*.pcm for pitch tracking and features. Use a clean cache after feature changes.
-4. Run python ml/train.py corpus to create dist/model.js and ml/evaluation.csv. Run node test.js and node test-wav.js. To inspect an individual 16 kHz mono PCM file run node ml/check.js corpus/FILENAME.pcm.
+4. Run node ml/contours.js corpus/*.notes to prepare contour vectors. Run python ml/train.py corpus to create dist/model.js and ml/evaluation.csv. Run node test.js and node test-wav.js and node test-contour.js. To inspect an individual 16 kHz mono PCM file run node ml/check.js corpus/FILENAME.pcm.
 
 ## Musical features
 
 The article slugs in dist/engine.js link to manually interpreted phrase and resting-note cues. The archive uses M for natural Ma and m for raised Ma in many essays. Swara uses m for natural and M for raised. For example, the Des essay distinguishes repose on Re from the characteristic return to lower Ni in Tilak Kamod. Phrase matching uses pitch classes and therefore loses some register information. The app includes simplified templates and does not attempt complete transcriptions.
 
-The scorer tests 20 ragas and 12 tonic hypotheses. It uses YIN pitches, FFT peaks and persistence, note and transition measures, a short-slide heuristic and return motion. A regularized log-linear model fits shared weights by marginalizing the unknown tonic. Inference ranks by the strongest joint tonic and raga score. Scores are uncalibrated. Clips under ten seconds use the rules baseline. Bilawal has a template and no positive training examples.
+The scorer tests 21 ragas and 12 tonic hypotheses. It uses YIN pitches, FFT peaks and persistence, note and transition measures, a short-slide heuristic and return motion. A regularized log-linear model fits shared weights by marginalizing the unknown tonic. Inference ranks by the strongest joint tonic and raga score. Scores are uncalibrated. Clips under ten seconds use the rules baseline. Bilawal has a template and no positive training examples.
 
 ## Evaluation
 
-The model reports five-fold out-of-fold results. Grouping uses performer tags from filenames with some aliases normalized. These are approximate identities. Exact duplicate decoded clips are excluded. The 137 excerpts represent 19 labels. Each fold fits weights and scaling on its training portion only. The rules baseline uses the same revised templates. The deployed model is refit on all rows. This small, imbalanced evaluation does not establish performance on independent collections or improvement for any specific ornament. No audio or article text is sent to the client.
+The model reports five-fold out-of-fold results. Grouping uses performer tags from filenames with some aliases normalized. These are approximate identities. Exact duplicate decoded clips are excluded. The 197 excerpts represent 20 labels. Each fold fits weights and scaling on its training portion only. The rules baseline uses the same revised templates. The deployed model is refit on all rows. This small, imbalanced evaluation does not establish performance on independent collections or improvement for any specific ornament. No audio or article text is sent to the client.
+
+## Pair comparisons
+
+The [Des essay](https://www.parrikar.org/hindustani/des/) describes the return to lower Ni in Tilak Kamod and the importance of Re in Des. The [Bhoopali essay](https://www.parrikar.org/hindustani/bhoopali/) contrasts emphasis on Ga and Re with Deshkar's Dha–Ga coupling and descending approach to Pa. The cues in dist/contour.js encode these distinctions through directed transitions, holding times, turns and slide indicators. Intervals retain their sign across octave boundaries. Gaps over 350 ms and jumps above nine semitones break the contour. This approximates movement between stable pitches and misses some fast ornaments.
+
+Each pair has a separate class-balanced logistic regression. For each outer fold, the general model estimates Sa under the pair restriction. Training-fold means and scales are absorbed into the exported weights. The combined decision adds twice the contour logit to the difference of general scores. This is a ranking heuristic. It does not estimate calibrated probabilities. The main result remains separate.
+
+The expanded set has 202 decoded excerpts and 197 distinct PCM hashes. The extra 60 unique examples include 33 new examples of the two pairs. Counts below use the same five grouped folds for all three approaches. Each row assumes the correct pair is already known.
+
+| Pair | General restricted to pair | Contour only | Combined |
+| --- | ---: | ---: | ---: |
+| Des / Tilak Kamod | 27/33 | 21/33 | 27/33 |
+| Bhupali / Deshkar | 23/28 | 22/28 | 23/28 |
+
+The pair model changed eight decisions, correcting four and introducing four errors. See pair-evaluation.csv for individual predictions. Full-library top-one accuracy was 103/197, with 153/197 in the first three. The prior dataset and candidate set differed, so past accuracy figures are not a controlled comparison. Run node ml/verify.js corpus/*.pcm to check browser feature parity.

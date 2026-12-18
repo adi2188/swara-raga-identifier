@@ -1,5 +1,6 @@
 const keys='SrRgGmMPdDnN', names='Sa re Re ga Ga Ma Ma♯ Pa dha Dha ni Ni'.split(' '), western='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')
 const library=[
+['Deshkar','SGPDS','SDPDGPGRS','PGPD PDGP DGP DRS','PDS','bhoopali'],
 ['Tilak Kamod','SRGSRmPNS','SPDmGSRGSN','SRGS RGSN RPmG SPDm DmG','NGS','des'],
 ['Des','SRmPNS','SnDPmGRS','RmPN nDP PmGR DmGR RnD','RP','des'],
 ['Bihag','NSGmPNS','SNDPmGRS','NSG GmG GmP PmG','GN','bihag'],

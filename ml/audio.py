@@ -1,7 +1,7 @@
 from collect import *
 import hashlib
 aliases={'Bhoop':'Bhupali','Bhoopali':'Bhupali','Bageshree':'Bageshri','Tilakkamod':'Tilak Kamod','Hamsadhwani':'Hansadhwani','Desh':'Des','Bihag':'Bihag'}
-allowed='Yaman Bhupali Bhairav Malkauns Bageshri Durga Kafi Bilawal Khamaj Asavari Bhimpalasi Marwa Todi Bhairavi Hansadhwani Des Bihag Kedar'.split()+['Tilak Kamod','Ahir Bhairav']
+allowed='Deshkar Yaman Bhupali Bhairav Malkauns Bageshri Durga Kafi Bilawal Khamaj Asavari Bhimpalasi Marwa Todi Bhairavi Hansadhwani Des Bihag Kedar'.split()+['Tilak Kamod','Ahir Bhairav']
 rows=[]
 for artist,label,url,source in json.loads((root/'rows.json').read_text()):
  label=re.split(' [–-] ',label)[0]
@@ -9,9 +9,15 @@ for artist,label,url,source in json.loads((root/'rows.json').read_text()):
  if label in allowed:rows.append([label,artist,url,source])
 for article in 'kafi khamaj des malkauns bageshree bhoopali bhimpalasi marwa todi bhairav bihag kedar bhairavi kalyan'.split():
  counts=collections.Counter()
+ if article in ('des','bhoopali'):
+  for url,artist,tag in re.findall(r'href="(https://www.parrikar.org/music/[^/"]+/([a-zA-Z0-9]+)_(des[12]?|bhoopali|bhoop|deshkar|tilakkamod)(?:_[a-z0-9]+)?\.mp3)"',(root/article).read_text()):
+   if artist=='vandemataram':continue
+   name=tag.rstrip('12').capitalize()
+   rows.append([aliases.get(name,name),artist,url,base+'hindustani/'+article+'/'])
+  continue
  for url,artist,tag in re.findall('href="(https://www.parrikar.org/music/[^/"]+/([a-zA-Z0-9]+)_([a-zA-Z]+)\\.mp3)"',(root/article).read_text()):
   label=aliases.get(tag.capitalize(),tag.capitalize())
-  if label not in allowed or artist in ['vandemataram','kvn','mss','ncboral'] or counts[label]>=8:continue
+  if label not in allowed or artist in ['vandemataram','kvn','mss','ncboral'] or counts[label]>=14:continue
   counts[label]+=1
   rows.append([label,artist,url,base+'hindustani/'+article+'/'])
 def audio(row):
