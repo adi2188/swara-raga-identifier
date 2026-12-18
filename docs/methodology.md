@@ -1,0 +1,176 @@
+# How Swara identifies a raga
+
+[Project overview](../README.md) · [Archive citations](sources.md) · [Training instructions](../ml/README.md)
+
+A singer can choose any comfortable pitch for Sa. Two ragas can share all their notes. A tanpura can produce a steadier pitch than the singer. Each of these facts shaped the design. Swara considers several possible tonics, scores how the melody moves between notes and analyzes both the original sound and an estimated lead line.
+
+## From a listening experiment to a browser app
+
+We began with synthesized phrases whose pitches and tonic we knew. A waveform pitch detector recovered the notes, and a weighted set of rules ranked 16 ragas. These examples helped catch pitch and audio-format errors. Real performances introduced additional uncertainty from tuning, slides, drones and overlapping instruments.
+
+We then fitted shared scoring weights on 137 archival excerpts, expanded to 197 with two dedicated pair comparisons, and finally assembled 507 excerpts across 70 ragas. The last stage added a second pitch tracker and a second set of fitted weights. The two paths use the same musical profiles. The graph below separates work done during training from work done for each listener.
+
+```mermaid
+flowchart TD
+  subgraph Offline["Offline training"]
+    A["VPL catalogue and essay recordings"] --> B["Decode, label and deduplicate"]
+    C["Parrikar essays"] --> D["Hand-coded raga profiles"]
+    B --> E["Extract mix and lead features"]
+    D --> E
+    E --> F["Fit and evaluate by performer group"]
+    F --> G["Export JavaScript model weights"]
+  end
+  subgraph Local["Listener's browser"]
+    H["Audio file"] --> I["Analyze first two minutes"]
+    I --> J["Score raga and Sa candidates"]
+    J --> K["Ranked suggestions and swaras"]
+    I --> L["Pitch trace and audio tracks"]
+  end
+  G --> J
+  D --> J
+```
+
+The static application lives in [dist](../dist/). Python fits the models offline. The training scripts call the same JavaScript feature functions used by the app. The browser loads the fitted parameters with the page and processes the listener’s file locally.
+
+## Building the corpus
+
+1. **Find recordings.** [collect.py](../ml/collect.py) reads the Hindustani section of the Vijaya Parrikar Library catalogue and follows artist pages. [audio.py](../ml/audio.py) also selects music examples linked by the essays. [expansion.py](../ml/expansion.py) maps specific filename suffixes to raga names. Selection is curated and capped, so this corpus covers only a portion of the archive.
+2. **Normalize labels.** For example, Bhoop and Bhoopali map to Bhupali. The article context matters when a name has multiple forms. Swara’s Bibhas profile follows the Marwa variant discussed in [*The Marwa Matrix*](https://www.parrikar.org/hindustani/marwa/). Source labels and filename tags can contain errors.
+3. **Standardize the signal.** FFmpeg converts each opening excerpt to mono, signed 16-bit PCM at 16 kHz. The original selection uses up to 90 seconds and most added labels use up to 60 seconds. The collector skips decodes shorter than ten seconds.
+4. **Remove duplicates.** Some artist pages and essays link to identical performances. [train.py](../ml/train.py) compares SHA-256 hashes of the first 60 seconds of decoded samples, or all available samples for shorter clips. This removed 14 of 521 excerpts. Different edits or encodings of one performance can still survive. The manifest records the full decoded excerpt hash.
+5. **Preserve provenance.** The retained 10.15 hours comprise 120 catalogue and 387 essay-linked excerpts. The [source index](sources.md) gives page-level credits. The [manifest](../ml/evaluation.csv) connects each recording to a label, performer group and validation fold.
+
+## Encoding musical knowledge
+
+The essays informed the choice of features through manual reading. No text model ingests the prose. Each [profile](../dist/engine.js) contains a name, simplified ascending and descending movements, phrase cues, and where available resting notes and an essay link. These are deliberately compact approximations. Artists and schools can differ in how they render a raga.
+
+Swara uses the following internal notation in semitone order relative to Sa.
+
+| Semitones | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Code | S | r | R | g | G | m | M | P | d | D | n | N |
+| Swara | Sa | komal Re | Re | komal Ga | Ga | Ma | tivra Ma | Pa | komal Dha | Dha | komal Ni | Ni |
+
+Check each essay’s notation before transcribing it. For example, [*Short Takes: Malkauns*](https://www.parrikar.org/hindustani/malkauns/) uses uppercase M for natural Ma and lowercase m for raised Ma. Swara uses the opposite case convention for Ma.
+
+### Worked example: Bhupali and Deshkar
+
+Both use Sa, Re, Ga, Pa and Dha. In [*Short Takes: Bhoopali and Deshkar*](https://www.parrikar.org/hindustani/bhoopali/), Parrikar describes the weight of Ga and Re in Bhoopali and the prominence of Dha in Deshkar. Swara asks which notes the performer holds, where they arrive from and whether the next movement reverses direction.
+
+```mermaid
+flowchart TD
+  A["Shared swaras: Sa Re Ga Pa Dha"] --> B["Inspect successive pitch events"]
+  B --> C["Long Ga or Re, rising approach to Pa"]
+  B --> D["Prominent Dha, Dha to Ga, descending arrival on Pa"]
+  C --> E["Evidence for Bhupali"]
+  D --> F["Evidence for Deshkar"]
+  E --> G["Compare with the general ranking"]
+  F --> G
+```
+
+A single gesture is only one piece of evidence. In the other comparison, [*Des: Tunes from the Countryside*](https://www.parrikar.org/hindustani/des/) informs the emphasis on Re in Des and the characteristic return through Ga and Sa to lower Ni in Tilak Kamod. The main phrase matcher collapses octaves. The pair classifier retains the direction of individual intervals.
+
+## From samples to pitch
+
+[app.js](../dist/app.js) decodes the file with Web Audio and averages the channels for analysis. The [worker](../dist/track-worker.js) processes up to 120 seconds at 16 kHz. Original playback can continue beyond the analyzed segment.
+
+```mermaid
+flowchart TD
+  A["Mono samples"] --> B["Waveform periodicity every 30 ms"]
+  A --> C["Windowed spectrum every 10 ms"]
+  A --> D["Persistent spectral peaks for tonic evidence"]
+  B --> E["Stable mix notes"]
+  C --> F["Harmonic candidates plus unvoiced state"]
+  F --> G["Best continuous pitch path"]
+  G --> H["Lead notes and slides"]
+  G --> I["Soft harmonic mask"]
+  A --> I
+  I --> J["Estimated lead waveform"]
+  A --> K["Subtract lead from mono input"]
+  J --> K
+  K --> L["Accompaniment estimate"]
+  E --> M["Mix ranker"]
+  H --> N["Lead ranker"]
+  D --> M
+  D --> N
+```
+
+### Original mix
+
+The [waveform detector](../dist/engine.js) uses a YIN-style normalized difference function. It compares a short waveform with delayed copies, finds an early local minimum below 0.22 and refines the delay by parabolic interpolation. Frequency is sample rate divided by the estimated period. Three consecutive 30 ms observations in the same tuned semitone form the minimum stable run. Periodicity from accompaniment can dominate this estimate.
+
+The algorithm draws on Alain de Cheveigné and Hideki Kawahara (2002), [“YIN, a fundamental frequency estimator for speech and music”](https://doi.org/10.1121/1.1458024), *Journal of the Acoustical Society of America*, 111(4), 1917–1930.
+
+### Continuous lead and separation
+
+[melody.js](../dist/melody.js) uses 1,024-sample Hann windows, 160 samples apart. Each estimate covers 64 ms of audio. A 10 ms step gives overlapping observations of slides and oscillations.
+
+1. Average a subsample of spectra to estimate persistent energy. Attenuate persistent bins and mark regions that resemble only the background when the recording contains movement elsewhere.
+2. Refine spectral peaks between FFT bins. Score candidate fundamentals using support from up to eight harmonics. Keep up to seven candidates and an unvoiced option.
+3. Use dynamic programming to maximize cumulative evidence with a penalty for pitch jumps. Trace back through the best path. Export the unrounded frequencies to CSV with blank entries at gaps.
+4. Apply a soft mask near up to 28 harmonics of the selected pitch. Preserve phase, invert the transform and normalize overlapping windows. Subtract the lead estimate from the mono input to obtain the residual accompaniment.
+5. Group stable lead pitches lasting at least 80 ms for classification. A short transition with intermediate pitches can mark a slide. The classifier uses this pitch path directly, so offline training can skip waveform reconstruction.
+
+The pitch trace captures finer motion than the stable-note representation. A single path cannot follow two soloists at once. Shared harmonics can leak across tracks, and the tracker can briefly follow percussion or a drone. The two signals reconstruct the input before WAV clipping and quantization.
+
+## Scoring a recording
+
+A frequency of 440 Hz maps to MIDI pitch 69. For any positive frequency `f`, Swara computes `69 + 12 × log₂(f / 440)`. A circular mean of fractional semitone positions estimates the recording’s tuning offset. After subtracting that offset and rounding, Swara tries all twelve pitch classes as Sa unless the listener supplies one. This produces up to **840 raga and tonic combinations**.
+
+[features.js](../dist/features.js) builds 28 numbers per combination.
+
+| Features | Count | Evidence |
+| --- | ---: | --- |
+| Profile match | 4 | Rule score, scale fit adjusted for scale size, directional steps and coverage |
+| Spectral summaries | 18 | Six measures each for peak energy, persistence and bass energy, including Sa, Pa, Ma and energy outside the scale |
+| Movement and duration | 6 | Resting notes, phrase pairs and triples, slide destinations, returns and phrase hits |
+
+The rule score weights scale fit by 40%, coverage by 19%, directional movement by 16%, phrase hits by 13%, Sa emphasis by 8% and ending on Sa by 4%. Square-root duration weighting reduces the influence of a single long note. Clips under ten seconds use this score directly.
+
+### Learning the weights
+
+The training label identifies the raga but does not specify Sa. The model learns a shared vector of weights across all profiles. For a feature vector `x`, its score is the dot product `w · x`. For each recording the training loss is
+
+```text
+logsumexp(scores for all ragas and tonics)
+− logsumexp(scores for the labelled raga across all tonics)
+```
+
+This lets several possible tonics contribute during training. [train.py](../ml/train.py) scales features using the training fold, adds a squared-distance penalty toward a prior favoring the rule score and tonic energy, and optimizes with L-BFGS-B. The scale factors are absorbed into the exported weights. [lead_eval.py](../ml/lead_eval.py) fits a separate set on lead features.
+
+At inference, the app can use either model or average their scores **for the same raga and tonic** before sorting. Each raga’s strongest tonic determines its rank. Combined mode displays the lead notes and is available when both tracks have enough evidence and the clip lasts at least ten seconds. The note-overlap percentage describes scale fit. It is not a probability of correctness.
+
+### Optional pair models
+
+[contour.js](../dist/contour.js) measures signed intervals, direction of arrival, holds, turns and slide destinations. A gap longer than 350 ms or a jump larger than nine semitones breaks a local contour. [pairs.py](../ml/pairs.py) fits a separate class-balanced logistic regression for each pair. The comparison adds twice the contour logit to the difference in general scores. This heuristic always chooses between the two names. It leaves the main ranking unchanged.
+
+## Evaluation
+
+Five-fold grouped cross-validation keeps recordings with the same normalized performer tag together. Each fold fits its own scales and weights on the other four folds. After evaluation the release models are refitted on all available examples. The archive tags approximate performer identity. Unrecognized aliases and related performances can cross folds.
+
+| Input | Correct first | Correct within three |
+| --- | ---: | ---: |
+| Original mix | 148/507 (29.2%) | 263/507 (51.9%) |
+| Lead melody | 141/507 (27.8%) | 256/507 (50.5%) |
+| Combined | 149/507 (29.4%) | 281/507 (55.4%) |
+
+Combined scoring added 18 top-three hits and one first-place hit over the original mix. These results informed the default, so they are development estimates. They do not establish performance on a separate archive. Seventeen ragas have fewer than five excerpts. The [per-raga counts](../ml/coverage.csv) describe the original mix model. See [lead and combined predictions](../ml/lead-evaluation.csv) for the comparison.
+
+With the correct pair supplied in advance, the pair models got 26 of 33 Des or Tilak Kamod examples and 22 of 28 Bhupali or Deshkar examples right. These are easier tasks than searching all 70 ragas. See [pair predictions](../ml/pair-evaluation.csv).
+
+The archive supplies raga labels, but no isolated reference stems or frame-level pitch labels. [The synthetic test](../test-melody.js) therefore uses a known sliding tone with vibrato, drone and rhythmic noise. On that mixture, median absolute pitch error was about 2.3 cents and the estimated lead improved signal-to-noise ratio by about 11.5 dB. Those figures apply to that test signal only.
+
+## Reproduction and release
+
+For local playback, follow the [quick start](../README.md). For retraining, see [the offline workflow](../ml/README.md). Use recordings you have the right to process. The live archive can change, so compare the regenerated manifest and hashes with the committed evaluation before comparing scores.
+
+The exported [mix model](../dist/model.js) and [lead model](../dist/lead-model.js) travel with the HTML and scripts. Serve only the static application directory. Keep audio caches outside the served directory. The following checks run without downloading archive recordings.
+
+```sh
+node test.js
+node test-wav.js
+node test-library.js
+node test-contour.js
+node test-melody.js
+node test-listen.js
+```

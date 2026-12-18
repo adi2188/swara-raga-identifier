@@ -1,5 +1,7 @@
 # Swara training and evaluation
 
+[Project overview](../README.md) · [Methodology and diagrams](../docs/methodology.md) · [Recording credits and essay citations](../docs/sources.md)
+
 Run from the site checkout with Node 24, Python 3, NumPy, SciPy, scikit-learn 1.8, curl and FFmpeg. The private source includes a manifest and individual out-of-fold predictions in evaluation.csv. Only dist is served. No training audio is bundled. Check applicable rights before further reuse.
 
 1. Create a fresh working directory for cached inputs with python ml/collect.py. It reads the Hindustani section of the [VPL catalogue](https://www.parrikar.org/vpl/catalogue/) and selected [essays](https://www.parrikar.org/vault/).
