@@ -6,9 +6,10 @@ from collections import Counter
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import logsumexp
-from sklearn.model_selection import GroupKFold
+
 
 def read(root):
+    groups={r["url"]:r["group"] for r in csv.DictReader(open("ml/junglism.csv"))}
     records, seen, examples = [],set(),[]
     for path in sorted(root.glob('*.pcm.fit')):
         key=path.name.split('.')[0]
@@ -22,6 +23,7 @@ def read(root):
         # Keep repeated artist tags across VPL and essay excerpts in one fold.
         tag=re.split('[_-]',url.split('/')[-1])[0].lower()
         tag={'mm':'mansur','kg':'kumar','dvp':'paluskar','dvpaluskar':'paluskar','nazsal':'salamat'}.get(tag,tag)
+        tag=groups.get(url,tag)
         rows=sorted(json.loads(path.read_text()))
         names=sorted(set(r[0] for r in rows))
         assert len(rows)==len(names)*12 and label in names
@@ -77,7 +79,11 @@ def evaluate(records,names,X,y):
     orders=[]
     folds=[]
     for r in records:r.append(None)
-    for fold,(tr,te) in enumerate(GroupKFold(5).split(X,y,[r[4] for r in records])):
+    # Preserve the original performer splits for paired comparisons.
+    frozen=json.loads(Path("ml/archive-folds.json").read_text())
+    assignment=np.array([frozen.get(r[4],int(hashlib.sha256(r[4].encode()).hexdigest(),16)%5) for r in records])
+    for fold in range(5):
+        tr,te=np.flatnonzero(assignment!=fold),np.flatnonzero(assignment==fold)
         params=learn(X[tr],y[tr])
         scores=score(X,*params)
         folds.append((tr,te,scores))

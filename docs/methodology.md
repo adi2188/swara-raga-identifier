@@ -8,12 +8,14 @@ A singer can choose any comfortable pitch for Sa. Two ragas can share all their 
 
 We began with synthesized phrases whose pitches and tonic we knew. A waveform pitch detector recovered the notes, and a weighted set of rules ranked 16 ragas. These examples helped catch pitch and audio-format errors. Real performances introduced additional uncertainty from tuning, slides, drones and overlapping instruments.
 
-We then fitted shared scoring weights on 137 archival excerpts, expanded to 197 with two dedicated pair comparisons, and finally assembled 507 excerpts across 70 ragas. The last stage added a second pitch tracker and a second set of fitted weights. The two paths use the same musical profiles. The graph below separates work done during training from work done for each listener.
+We then fitted shared scoring weights on 137 archival excerpts, expanded to 197 with two dedicated pair comparisons, and assembled 507 excerpts across 70 ragas. That stage added a second pitch tracker and a second set of fitted weights. We subsequently added 68 Raga Junglism clips and retained all 70 labels. The two paths use the same musical profiles. The graph below separates work done during training from work done for each listener.
 
 ```mermaid
 flowchart TD
   subgraph Offline["Offline training"]
     A["VPL catalogue and essay recordings"] --> B["Decode, label and deduplicate"]
+    J["Raga Junglism clips"] --> B
+    K["Pakad and chalan from Raga Junglism and the Rag table"] --> D
     C["Parrikar essays"] --> D["Hand-coded raga profiles"]
     B --> E["Extract mix and lead features"]
     D --> E
@@ -37,8 +39,8 @@ The static application lives in [dist](../dist/). Python fits the models offline
 1. **Find recordings.** [collect.py](../ml/collect.py) reads the Hindustani section of the Vijaya Parrikar Library catalogue and follows artist pages. [audio.py](../ml/audio.py) also selects music examples linked by the essays. [expansion.py](../ml/expansion.py) maps specific filename suffixes to raga names. Selection is curated and capped, so this corpus covers only a portion of the archive.
 2. **Normalize labels.** For example, Bhoop and Bhoopali map to Bhupali. The article context matters when a name has multiple forms. Swara’s Bibhas profile follows the Marwa variant discussed in [*The Marwa Matrix*](https://www.parrikar.org/hindustani/marwa/). Source labels and filename tags can contain errors.
 3. **Standardize the signal.** FFmpeg converts each opening excerpt to mono, signed 16-bit PCM at 16 kHz. The original selection uses up to 90 seconds and most added labels use up to 60 seconds. The collector skips decodes shorter than ten seconds.
-4. **Remove duplicates.** Some artist pages and essays link to identical performances. [train.py](../ml/train.py) compares SHA-256 hashes of the first 60 seconds of decoded samples, or all available samples for shorter clips. This removed 14 of 521 excerpts. Different edits or encodings of one performance can still survive. The manifest records the full decoded excerpt hash.
-5. **Preserve provenance.** The retained 10.15 hours comprise 120 catalogue and 387 essay-linked excerpts. The [source index](sources.md) gives page-level credits. The [manifest](../ml/evaluation.csv) connects each recording to a label, performer group and validation fold.
+4. **Remove duplicates.** Some artist pages and essays link to identical performances. [train.py](../ml/train.py) compares SHA-256 hashes of the first 60 seconds of decoded samples, or all available samples for shorter clips. This removed 14 of the original 521 Parrikar excerpts. Different edits or encodings of one performance can still survive. The manifest records the full decoded excerpt hash.
+5. **Preserve provenance.** The retained 10.87 hours comprise 120 catalogue excerpts, 387 essay-linked excerpts and 68 Raga Junglism examples. Of 73 directly linked MP3s, we excluded the alternate Bibhas form and four clips with fewer than six stable notes or fewer than four distinct pitch classes in the mix detector. We used the linked clips only and skipped embedded videos. The [source index](sources.md) gives page-level credits. The [manifest](../ml/evaluation.csv) connects each recording to a label, performer group and validation fold.
 
 ## Encoding musical knowledge
 
@@ -119,7 +121,7 @@ The pitch trace captures finer motion than the stable-note representation. A sin
 
 A frequency of 440 Hz maps to MIDI pitch 69. For any positive frequency `f`, Swara computes `69 + 12 × log₂(f / 440)`. A circular mean of fractional semitone positions estimates the recording’s tuning offset. After subtracting that offset and rounding, Swara tries all twelve pitch classes as Sa unless the listener supplies one. This produces up to **840 raga and tonic combinations**.
 
-[features.js](../dist/features.js) builds 43 numbers per combination.
+[features.js](../dist/features.js) builds 46 numbers per combination.
 
 | Features | Count | Evidence |
 | --- | ---: | --- |
@@ -127,6 +129,9 @@ A frequency of 440 Hz maps to MIDI pitch 69. For any positive frequency `f`, Swa
 | Spectral summaries | 18 | Six measures each for peak energy, persistence and bass energy, including Sa, Pa, Ma and energy outside the scale |
 | Movement and duration | 6 | Resting notes, phrase pairs and triples, slide destinations, returns and phrase hits |
 | Spectral contrast | 15 | Five measures per channel covering the scale, shared ascent and descent notes, resting notes, Sa and drone support |
+| Additional movement patterns | 3 | Three-note pakad hits, three-note chalan hits and four-note matches in either collection |
+
+We match contiguous pitch classes within a fragment, preserving note order. We divide each count by the valid transition count plus five. The [reference notes](sources.md#additional-listening-examples-and-phrase-references) describe the sources. Gaps and excessive leaps reset the match.
 
 A step can occur in either outline in its written order because both can contain turns. A gap over 240 ms or leap over nine semitones breaks a phrase. Step matches are limited to six semitones.
 
@@ -143,7 +148,7 @@ logsumexp(scores for all ragas and tonics)
 
 This lets several possible tonics contribute during training. [train.py](../ml/train.py) scales features using the training fold, adds a squared-distance penalty toward a prior favoring the rule score and tonic energy, and optimizes with L-BFGS-B. The scale factors are absorbed into the exported weights. [lead_eval.py](../ml/lead_eval.py) fits a separate set on lead features.
 
-The mix model blends 70% of the full linear weights with 30% from a fit without the 15 contrast features. This limits the influence of spectral contrast in the presence of accompaniment. The lead model uses the full fit.
+The mix model blends 70% of the full linear weights with 30% from a fit using only the original 28 features. This limits the influence of spectral contrast in the presence of accompaniment. The lead model uses the full fit.
 
 Each model also learns a pitch distribution per raga. We log-transform the three 12-bin histograms with a 0.003 offset, remove each channel mean and normalize the 36 values together to unit length. For each training excerpt we rotate these vectors to each possible Sa and average them using the softmax of the labelled raga’s tonic scores. We sum aligned vectors by raga and divide by the number of examples plus three to reduce the influence of sparse classes. Each candidate receives four times the dot product with its corresponding template. All templates are learned inside the training fold.
 
@@ -151,7 +156,7 @@ At inference, the app can use either model or average their scores **for the sam
 
 ### Optional pair models
 
-[contour.js](../dist/contour.js) measures signed intervals, direction of arrival, holds, turns and slide destinations. A gap longer than 350 ms or a jump larger than nine semitones breaks a local contour. [pairs.py](../ml/pairs.py) fits a separate class-balanced logistic regression for each pair. For Des and Tilak Kamod the contour vote is shown separately because combining it reduced correct choices from 26 to 23. For Bhupali and Deshkar the comparison adds half the contour logit to the difference in general scores. This heuristic always chooses between the two names. It leaves the main ranking unchanged.
+[contour.js](../dist/contour.js) measures signed intervals, direction of arrival, holds, turns and slide destinations. A gap longer than 350 ms or a jump larger than nine semitones breaks a local contour. [pairs.py](../ml/pairs.py) fits a separate class-balanced logistic regression for each pair. For Des and Tilak Kamod the contour vote is shown separately because combining it reduced correct choices from 26 to 23 in a previous 33-recording experiment. For Bhupali and Deshkar the comparison adds half the contour logit to the difference in general scores. This heuristic always chooses between the two names. It leaves the main ranking unchanged.
 
 ## Evaluation
 
@@ -159,13 +164,15 @@ Five-fold grouped cross-validation keeps recordings with the same normalized per
 
 | Input | Correct first | Correct within three |
 | --- | ---: | ---: |
-| Original mix | 154/507 (30.4%) | 287/507 (56.6%) |
-| Lead melody | 169/507 (33.3%) | 283/507 (55.8%) |
-| Combined | 166/507 (32.7%) | 295/507 (58.2%) |
+| Original mix | 178/575 (31.0%) | 329/575 (57.2%) |
+| Lead melody | 196/575 (34.1%) | 319/575 (55.5%) |
+| Combined | 204/575 (35.5%) | 340/575 (59.1%) |
+| Parrikar subset, combined | 180/507 (35.5%) | 297/507 (58.6%) |
+| Raga Junglism subset, combined | 24/68 (35.3%) | 43/68 (63.2%) |
 
-On the same 507 excerpts and folds, the previous combined model placed 149 first and 281 within three. The update gained 17 first-place and 14 top-three hits. The lead model has the highest first-choice count. Combined remains the default for its broader top-three coverage. These results informed the default, so they are development estimates. They do not establish performance on a separate archive. Seventeen ragas have fewer than five excerpts. The [per-raga counts](../ml/coverage.csv) describe the original mix model. See [lead and combined predictions](../ml/lead-evaluation.csv) for the comparison.
+The previous combined model got 166 first choices and 295 top-three hits on the same 507 Parrikar recordings. We preserved their fold assignments and assigned new performer tags by a deterministic hash. The subset rows are grouped cross-validation results with both sources in training. They do not measure transfer to an entirely new archive. Model choices used these development folds. See [individual predictions](../ml/lead-evaluation.csv).
 
-With the correct pair supplied in advance, the pair models got 26 of 33 Des or Tilak Kamod examples and 23 of 28 Bhupali or Deshkar examples right. These are easier tasks than searching all 70 ragas. See [pair predictions](../ml/pair-evaluation.csv).
+With the correct pair supplied in advance, the pair models got 28 of 35 Des or Tilak Kamod examples and 24 of 30 Bhupali or Deshkar examples right. These are easier tasks than searching all 70 ragas. See [pair predictions](../ml/pair-evaluation.csv).
 
 The archive supplies raga labels, but no isolated reference stems or frame-level pitch labels. [The synthetic test](../test-melody.js) therefore uses a known sliding tone with vibrato, drone and rhythmic noise. On that mixture, median absolute pitch error was about 2.3 cents and the estimated lead improved signal-to-noise ratio by about 11.5 dB. Those figures apply to that test signal only.
 

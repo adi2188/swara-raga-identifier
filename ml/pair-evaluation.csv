@@ -5,16 +5,17 @@ fold,group,url,label,general,contour,combined
 0,mansur,https://www.parrikar.org/music/des/mansur_des1.mp3,Des,Des,Des,Des
 0,roshanara,https://www.parrikar.org/music/des/roshanara_des.mp3,Des,Des,Des,Des
 0,faiyyaz,https://www.parrikar.org/music/des/faiyyaz_tilakkamod.mp3,Tilak Kamod,Tilak Kamod,Tilak Kamod,Tilak Kamod
-0,zmdagar,https://www.parrikar.org/music/des/zmdagar_des.mp3,Des,Des,Tilak Kamod,Des
+0,zmdagar,https://www.parrikar.org/music/des/zmdagar_des.mp3,Des,Tilak Kamod,Tilak Kamod,Tilak Kamod
 0,bismillah,https://www.parrikar.org/music/des/bismillah_tilakkamod.mp3,Tilak Kamod,Tilak Kamod,Tilak Kamod,Tilak Kamod
 1,ginde,https://www.parrikar.org/music/des/ginde_des.mp3,Des,Des,Des,Des
+1,anupamabhagwat,https://ragajunglism.org/wp-content/uploads/2022/11/Tilak-Kamod-Anupama-Bhagwat-CLIP.mp3,Tilak Kamod,Tilak Kamod,Des,Tilak Kamod
 1,kashalkar,https://www.parrikar.org/music/des/kashalkar_des.mp3,Des,Des,Des,Des
 1,lakshmishankar,https://www.parrikar.org/music/des/lakshmishankar_des.mp3,Des,Des,Des,Des
 1,pannalal,https://www.parrikar.org/music/vpl/pannalal_des.mp3,Des,Des,Des,Des
 2,snr,https://www.parrikar.org/music/des/snr_des.mp3,Des,Des,Des,Des
 2,paluskar,https://www.parrikar.org/music/des/dvpaluskar_tilakkamod.mp3,Tilak Kamod,Des,Des,Des
-2,vazebuwa,https://www.parrikar.org/music/des/vazebuwa_tilakkamod.mp3,Tilak Kamod,Tilak Kamod,Tilak Kamod,Tilak Kamod
-2,bhimsen,https://www.parrikar.org/music/des/bhimsen_tilakkamod.mp3,Tilak Kamod,Des,Tilak Kamod,Des
+2,vazebuwa,https://www.parrikar.org/music/des/vazebuwa_tilakkamod.mp3,Tilak Kamod,Tilak Kamod,Des,Tilak Kamod
+2,bhimsen,https://www.parrikar.org/music/des/bhimsen_tilakkamod.mp3,Tilak Kamod,Tilak Kamod,Tilak Kamod,Tilak Kamod
 2,datar,https://www.parrikar.org/music/des/datar_des.mp3,Des,Des,Des,Des
 3,malavikakanan,https://www.parrikar.org/music/des/malavikakanan_des.mp3,Des,Des,Des,Des
 3,shubhamudgal,https://www.parrikar.org/music/des/shubhamudgal_des.mp3,Des,Des,Des,Des
@@ -25,11 +26,12 @@ fold,group,url,label,general,contour,combined
 3,krsp,https://www.parrikar.org/music/vpl/krsp_tilakkamod.mp3,Tilak Kamod,Tilak Kamod,Tilak Kamod,Tilak Kamod
 3,nhk,https://www.parrikar.org/music/des/nhk_des.mp3,Des,Des,Des,Des
 3,khk,https://www.parrikar.org/music/des/khk_des.mp3,Des,Des,Des,Des
-4,jha,https://www.parrikar.org/music/des/jha_tilakkamod_tarana.mp3,Tilak Kamod,Des,Des,Des
+4,jha,https://www.parrikar.org/music/des/jha_tilakkamod_tarana.mp3,Tilak Kamod,Des,Tilak Kamod,Des
 4,kesarbai,https://www.parrikar.org/music/vpl/kesarbai_des.mp3,Des,Des,Des,Des
 4,jha,https://www.parrikar.org/music/des/jha_tilakkamod_druta.mp3,Tilak Kamod,Tilak Kamod,Tilak Kamod,Tilak Kamod
 4,mehdihasan,https://www.parrikar.org/music/des/mehdihasan_des.mp3,Des,Tilak Kamod,Des,Tilak Kamod
 4,jha,https://www.parrikar.org/music/des/jha_tilakkamod_vil.mp3,Tilak Kamod,Tilak Kamod,Des,Tilak Kamod
+4,hariprasadchaurasia,https://ragajunglism.org/wp-content/uploads/2022/11/Desh-Hariprasad-Chaurasia-CLIP.mp3,Des,Des,Des,Des
 4,kesarbai,https://www.parrikar.org/music/des/kesarbai_tilakkamod.mp3,Tilak Kamod,Des,Des,Des
 4,gmk,https://www.parrikar.org/music/vpl/gmk_des.mp3,Des,Des,Des,Des
 0,balwantraibhatt,https://www.parrikar.org/music/bhoop/balwantraibhatt_bhoop.mp3,Bhupali,Bhupali,Bhupali,Bhupali
@@ -37,7 +39,7 @@ fold,group,url,label,general,contour,combined
 0,mansur,https://www.parrikar.org/music/bhoop/mansur_bhoop.mp3,Bhupali,Bhupali,Bhupali,Bhupali
 0,mansur,https://www.parrikar.org/music/bhoop/mansur_deshkar.mp3,Deshkar,Deshkar,Deshkar,Deshkar
 0,sarahang,https://www.parrikar.org/music/bhoop/sarahang_bhoop.mp3,Bhupali,Bhupali,Bhupali,Bhupali
-1,fhk,https://www.parrikar.org/music/bhoop/fhk_deshkar_alap.mp3,Deshkar,Bhupali,Bhupali,Bhupali
+1,fhk,https://www.parrikar.org/music/bhoop/fhk_deshkar_alap.mp3,Deshkar,Deshkar,Deshkar,Deshkar
 1,amirkhan,https://www.parrikar.org/music/bhoop/amirkhan_deshkar.mp3,Deshkar,Bhupali,Bhupali,Bhupali
 1,mallick,https://www.parrikar.org/music/bhoop/mallick_bhoop_nomtom.mp3,Bhupali,Bhupali,Bhupali,Bhupali
 1,fhk,https://www.parrikar.org/music/bhoop/fhk_deshkar_druta.mp3,Deshkar,Deshkar,Deshkar,Deshkar
@@ -47,6 +49,7 @@ fold,group,url,label,general,contour,combined
 2,vhk,https://www.parrikar.org/music/bhoop/vhk_deshkar.mp3,Deshkar,Deshkar,Deshkar,Deshkar
 2,kishori,https://www.parrikar.org/music/bhoop/kishori_bhoop.mp3,Bhupali,Bhupali,Bhupali,Bhupali
 2,rahmatkhan,https://www.parrikar.org/music/bhoop/rahmatkhan_bhoop.mp3,Bhupali,Bhupali,Deshkar,Deshkar
+2,sultankhan,https://ragajunglism.org/wp-content/uploads/2022/11/Bhupali-Sultan-Khan-CLIP.mp3,Bhupali,Deshkar,Bhupali,Deshkar
 2,rajurkar,https://www.parrikar.org/music/bhoop/rajurkar_bhoop.mp3,Bhupali,Deshkar,Deshkar,Deshkar
 2,sawai,https://www.parrikar.org/music/bhoop/sawai_deshkar.mp3,Deshkar,Deshkar,Bhupali,Deshkar
 2,paluskar,https://www.parrikar.org/music/bhoop/paluskar_bhoop.mp3,Bhupali,Bhupali,Bhupali,Bhupali
@@ -58,5 +61,6 @@ fold,group,url,label,general,contour,combined
 3,krsp,https://www.parrikar.org/music/bhoop/krsp_bhoop.mp3,Bhupali,Bhupali,Deshkar,Bhupali
 4,jha,https://www.parrikar.org/music/bhoop/jha_bhoopali_druta1.mp3,Bhupali,Bhupali,Bhupali,Bhupali
 4,kumar,https://www.parrikar.org/music/bhoop/kumar_deshkar.mp3,Deshkar,Bhupali,Deshkar,Deshkar
+4,venkateshkumar,https://ragajunglism.org/wp-content/uploads/2023/07/AUD2-Deshkar-Venkatesh-Kumar.mp3,Deshkar,Deshkar,Bhupali,Bhupali
 4,gjoshi,https://www.parrikar.org/music/vpl/gjoshi_deshkar.mp3,Deshkar,Bhupali,Bhupali,Bhupali
 4,jha,https://www.parrikar.org/music/bhoop/jha_bhoopali_druta2.mp3,Bhupali,Bhupali,Bhupali,Bhupali

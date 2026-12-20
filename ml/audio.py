@@ -1,5 +1,5 @@
 from collect import *
-import hashlib
+import hashlib,csv
 aliases={'Bhoop':'Bhupali','Bhoopali':'Bhupali','Bageshree':'Bageshri','Tilakkamod':'Tilak Kamod','Hamsadhwani':'Hansadhwani','Desh':'Des','Bihag':'Bihag'}
 allowed='Deshkar Yaman Bhupali Bhairav Malkauns Bageshri Durga Kafi Bilawal Khamaj Asavari Bhimpalasi Marwa Todi Bhairavi Hansadhwani Des Bihag Kedar'.split()+['Tilak Kamod','Ahir Bhairav']
 from expansion import sources
@@ -32,6 +32,9 @@ for article,mapping in sources.items():
   if counts[label]>=6:continue
   counts[label]+=1
   rows.append([label,artist,url,base+'hindustani/'+article+'/'])
+with open('ml/junglism.csv') as f:
+ for r in csv.DictReader(f):
+  rows.append([r['label'],r['artist'],r['url'],r['source']])
 rows=list({r[2]:r for r in rows}.values())
 def audio(row):
  label,artist,url,source=row
@@ -39,7 +42,7 @@ def audio(row):
  path=root/(key+'.pcm')
  if not path.exists():
   with subprocess.Popen(['curl','-fsL','--max-time','50',url],stdout=subprocess.PIPE) as p:
-   data=subprocess.run(['ffmpeg','-threads','1','-loglevel','quiet','-i','pipe:0','-t','60' if label in expanded-{'Asavari','Ahir Bhairav'} else '90','-ar','16000','-ac','1','-f','s16le','pipe:1'],stdin=p.stdout,capture_output=True).stdout
+   data=subprocess.run(['ffmpeg','-threads','1','-loglevel','quiet','-i','pipe:0','-t','60' if 'ragajunglism.org' not in source and label in expanded-{'Asavari','Ahir Bhairav'} else '90','-ar','16000','-ac','1','-f','s16le','pipe:1'],stdin=p.stdout,capture_output=True).stdout
    p.stdout.close()
   if len(data)<320000:print('skip',url,flush=True);return
   path.write_bytes(data)

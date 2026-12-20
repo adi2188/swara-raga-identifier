@@ -32,6 +32,12 @@ const pathNotes={
  Yaman:'This ascent starts on lower Ni and skips Pa. Fuller forms include Pa.',
  Bilawal:'This is the full Shuddha Bilawal scale. See Alhaiya Bilawal for the ni turn.'
 }
+function movementNotes(name){
+ const [pakad,chalan]=movements[name]||[]
+ const group=(title,notes)=>notes?'<p>'+title+'<br>'+notes.split(' ').map(spell).join(' · ')+'</p>':''
+ return group('Pakad · Raga Junglism',pakad)+group('Chalan fragments · Raga Junglism',chalan)+
+  group('<a target="_blank" rel="noopener" href="https://www.scribd.com/doc/232967240/Rag">Rag table</a> · Phrase cues',tableCues[name])
+}
 function guide(lib){
  const m=model.metrics
  $('content').innerHTML=lib?
@@ -44,13 +50,14 @@ function guide(lib){
    <p>Aroh · Ascent · ${spellPath(u)}<br>Avroh · Descent · ${spellPath(d)}</p>
    ${pathNotes[n]?'<p>'+pathNotes[n]+'</p>':''}
    <a href="https://ragajunglism.org/ragas/${slug}/" target="_blank" rel="noopener">Compare with Raga Junglism</a>
+   ${movementNotes(n)}
    <p>Phrase cues<br>${phrases.split(' ').map(spell).join(' · ')}</p>
    <p>${m.labels[n]} training excerpts${m.labels[n]<5?' · Limited data':''} ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
   `<h2>How it works</h2>
    <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara follows a continuous pitch path every 10 ms, downweights persistent tones, and separates harmonics near that path. The accompaniment is the remaining signal. Combined mode averages the lead and original rankings at each tonic. Its swaras and phrase matches describe the lead. Choose Original mix for the earlier 30 ms pitch detector. Listening and raga analysis have separate controls.</p>
    <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It compares each passage with learned pitch distributions for each raga and weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
    <p>For closely related ragas, the separate comparison shows the general ranking alongside a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. The contour also contributes to the final choice for Bhupali and Deshkar.</p>
-   <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>.</p>
+   <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>. George Howlett’s <a target="_blank" rel="noopener" href="https://ragajunglism.org/ragas/masterlist/">Raga Junglism</a> contributes ${leadModel.sources['ragajunglism.org'].count} excerpts and additional pakad and chalan patterns. The <a href="https://www.scribd.com/doc/232967240/Rag" target="_blank" rel="noopener">Rag table</a> contributes selected phrase cues.</p>
    <p>In five-fold testing of the original mix detector grouped by performer tags, the correct raga ranked first for ${m.top1} of ${m.count} excerpts and in the top three for ${m.top3}. The lead model ranked the right raga first on ${leadModel.top1[1]} excerpts and the combined model on ${leadModel.top1[2]}. These results may differ on new performances. Shared scales, accompaniment and ragas outside the library can lead to incorrect matches.</p>`
  if(lib){
   const input=$('search'),entries=[...$('content').querySelectorAll('details')]

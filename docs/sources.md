@@ -58,4 +58,10 @@ Swara uses representative aroh and avroh. A vakra movement changes direction wit
 - George Howlett’s [Raga Junglism masterlist](https://ragajunglism.org/ragas/masterlist/) links to individual descriptions. Examples include [Deshkar](https://ragajunglism.org/ragas/deshkar/) with a return to Dha, [Bihag](https://ragajunglism.org/ragas/bihag/) with a touch of tivra Ma and [Tilak Kamod](https://ragajunglism.org/ragas/tilak-kamod/) with a lower Pa–Ni pickup. Sharda gives a different upper turn in Tilak Kamod. Swara shows both readings in the guide.
 - The [RAGATABLE spreadsheet](https://docs.google.com/spreadsheets/d/1ATukf6A9hVC02K69vG7EhtIiRr62-FiGi-gfWIazGuA/edit#gid=313749230) supplied swara sets for comparison. An inventory alone cannot establish direction, octave or a characteristic turn. For example, Bhupali and Deshkar share a set.
 
-The archive label determines which variant to model. For Bibhas, Swara retains the Marwa form with shuddha Dha. [The common Bhairav form](https://ragajunglism.org/ragas/bibhas/) uses komal Dha. These references inform the musical profiles only. All training audio still comes from the Parrikar archive.
+The archive label determines which variant to model. For Bibhas, Swara retains the Marwa form with shuddha Dha. [The common Bhairav form](https://ragajunglism.org/ragas/bibhas/) uses komal Dha. The Raga Junglism Bibhas audio is therefore excluded.
+
+## Additional listening examples and phrase references
+
+George Howlett’s [Hindustani Raga Index](https://ragajunglism.org/ragas/masterlist/) supplied 68 linked MP3 excerpts for 67 of the existing labels. The [supplementary manifest](../ml/junglism.csv) credits performers, source pages and audio URLs. Swara uses compact fragments from the pakad and chalan fields of 65 pages. These pages also credit earlier authors, including Parrikar. Overlap between references is possible. The code contains no bundled recordings.
+
+The public text of [Rag on Scribd](https://www.scribd.com/doc/232967240/Rag) supplied selected pakad fragments for 18 profiles. Examples include Deshkar (row 22), Durga (25), Kamod (38), Kedar (40) and Malkauns (46). We converted M to natural Ma and M′ to tivra Ma, skipped broken links and avoided inferring resting notes from vadi and samvadi. Phrase scoring ignores octave marks. These are interpreted fragments, not complete transcriptions.

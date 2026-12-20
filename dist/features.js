@@ -53,6 +53,9 @@ function features(notes,r){
   result.push(h[sa],h[pc('P')],h[pc('m')],mass-scale.size/12,
     Math.min(...inside),Math.max(...h.map((v,i)=>scale.has(keys[(i-sa+12)%12])?0:v)))
  }
+ const [primary,chalan]=movements[r.name]||['','']
+ const pakad=primary+' '+(tableCues[r.name]||'')
+ let signature=0,motion=0,extended=0
  let long=0,rest=0,glides=0,turns=0,landing=0,paths=0,links=0,valid=0
  for(let i=0;i<notes.length;i++){
   const n=notes[i],k=seq[i]
@@ -64,7 +67,16 @@ function features(notes,r){
   if(n.slide){glides++;if(phrases.includes(pair))landing++}
   if(i>=2&&notes[i-1].gap<=.24){
    if(seq[i-2]===k&&seq[i-1]!==k&&scale.has(k))turns++
-   if(phrases.includes(seq.slice(i-2,i+1)))paths++
+   const triplet=seq.slice(i-2,i+1)
+   if(phrases.includes(triplet))paths++
+   if(Math.abs(notes[i-1].p-notes[i-2].p)<=9){
+    if(pakad.includes(triplet))signature++
+    if(chalan.includes(triplet))motion++
+    if(i>=3&&notes[i-2].gap<=.24&&Math.abs(notes[i-2].p-notes[i-3].p)<=9){
+     const four=seq.slice(i-3,i+1)
+     if(pakad.includes(four)||chalan.includes(four))extended++
+    }
+   }
   }
  }
  result.push(rest/(long+3)-rests.length/12,links/(valid+5),paths/(valid+5),
@@ -78,6 +90,7 @@ function features(notes,r){
   result.push(contrast(scale),contrast(core),contrast(new Set(rests)),
    log[sa]-mean,Math.min(h[sa],h[pc(scale.has('P')?'P':'m')]))
  }
+ result.push(signature/(valid+5),motion/(valid+5),extended/(valid+5))
  return result
 }
 

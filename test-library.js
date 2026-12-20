@@ -50,10 +50,29 @@ assert(bhimpalasi(0))
 assert(!bhimpalasi(1))
 const {leadModel,alignedChroma}=vm.runInContext('({leadModel,alignedChroma})',ctx)
 for(const trained of [model,leadModel]){
- assert.equal(trained.weights.length,43)
+ assert.equal(trained.weights.length,46)
  for(const [name] of library)assert.equal(trained.centers[name].length,36)
 }
 const h=Array.from({length:12},(_,i)=>i===0?1:0)
 const aligned=alignedChroma([h,h,h])
 assert.equal(aligned[0][0],aligned[1][11])
 assert(Math.abs(Math.hypot(...aligned[0])-1)<1e-9)
+const {movements,tableCues}=vm.runInContext('({movements,tableCues})',ctx)
+assert.equal(Object.keys(movements).length,65)
+assert.equal(Object.keys(tableCues).length,18)
+for(const [name,up,down] of library){
+ for(const fragment of [...(movements[name]||[]),tableCues[name]||''].join(' ').split(' ').filter(Boolean)){
+  assert(fragment.length>=3,name)
+  assert([...fragment].every(k=>(up+down).includes(k)),name+' '+fragment)
+ }
+}
+assert(content.innerHTML.includes('Chalan fragments'))
+assert(content.innerHTML.includes('scribd.com/doc/232967240/Rag'))
+const features=vm.runInContext('features',ctx)
+function additional(gap){
+ const notes=[69,65,62,60].map((p,i)=>({p,len:6,gap:i===1?gap:0}))
+ notes.spectrum=[h,h,h]
+ const durga=rank(notes,0).find(r=>r.name==='Durga')
+ return features(notes,durga)[43]
+}
+assert(additional(0)>additional(1))

@@ -74,6 +74,291 @@ const profiles=[
 ]
 const library=profiles.map(([name,u,d,...rest])=>[name,u.replace(/[.^]/g,''),d.replace(/[.^]/g,''),...rest])
 
+// George Howlett's Raga Junglism. Each profile slug links to the source.
+// Compact, in-scale pakad and chalan fragments in pitch-class notation.
+const movements={
+ "Jaunpuri": [
+  "dmPmgRS mPdmPgRS",
+  "nSRndS mRmP ndP dmPmgRS mRmPndS nSRndP mPSndP mPmdP dmPmg SRS"
+ ],
+ "Rageshri": [
+  "DnSGm mGmRS",
+  "DnSGm SGmD nDm GmDn DSnS DnSG mGRnS SnDm GmD GmGR SnDnS"
+ ],
+ "Ramkali": [
+  "",
+  "SGmPMP MPd ndP dMPGm dNS rNSNd rGmP GmGrS"
+ ],
+ "Gunkali": [
+  "PdP dPmrS",
+  "ddS rrS mmPm PPdm Pmr rSddS mPdS SrSdP rSdP dmPd mrS"
+ ],
+ "Dhani": [
+  "nSg SgmPg nPgS",
+  "SnSgS nSmgmP gmPnPg mPnP PnS nSgS"
+ ],
+ "Patdeep": [
+  "NSgmP gmPNSDP",
+  "NSgSRS NSgmP NSgmPg gmPN mPgmPN NDNS NSgRS NSDP"
+ ],
+ "Bhinnashadja": [
+  "",
+  "SDNSGm mGS NDNSGm GmDGm mGGmND GmGSG mDNS DNSG NDm GmGS"
+ ],
+ "Shuddha Kalyan": [
+  "SDS RGPMG PMGRS",
+  "SNDS SNR NDG RGRGRS GRPMG GRG PMDPGR GRGPNDS SNRSNDP RGPGRS"
+ ],
+ "Jait Kalyan": [
+  "",
+  "SSG PDPG GRS PPSS SRSP"
+ ],
+ "Alhaiya Bilawal": [
+  "",
+  "SGRGP GPDNDPmG GPNDNS RSNDnDP GmnDP DGPmG RGPmG mRS"
+ ],
+ "Charukeshi": [
+  "GmRS ndnS",
+  "dnSRGmGR RGmdP RGmRS"
+ ],
+ "Jaijaivanti": [
+  "SDnR GmGR RgRS",
+  "NSNDnR RGRGmPmGR RgRSRNS DnGRGmP DmPNS NRSnDP PDmGR gRNS RnDPR"
+ ],
+ "Jog": [
+  "GmgS GmSgS nSgSgS",
+  "SngS nPngS nSG SGGm GmgS SGmP mnP GmPn PnS nPmG SGmgS"
+ ],
+ "Jogkauns": [
+  "GmdPm PdNdPm GmgS",
+  "SGmPm mSgS GGm GmNd SNS PdNd mPmGm"
+ ],
+ "Pilu": [
+  "PNS gRS",
+  "SgmPNS SNS PmG mPdP mgRSnS"
+ ],
+ "Shyam Kalyan": [
+  "",
+  "SRNSmR PGMR mRN"
+ ],
+ "Kamod": [
+  "SmRP PPS GmPGmRS",
+  "SmRmRP GmPGmSRS SmRRP MPDP GmDDP PPS SRS SRSDD"
+ ],
+ "Darbari Kanada": [
+  "SRmg SdnP mgmR",
+  "SnSRS ndnP PdPd dnRS nPmg mgm SRS mmP PnP nnPmPnmg mgmRS"
+ ],
+ "Adana": [
+  "RmP nmP mPSdnP",
+  "PnmP PSdnP nmPgmRS nSRmPnP mPnSRS RnSdnP mPS"
+ ],
+ "Jhinjhoti": [
+  "DSRmG SRnD PDS",
+  "DSRmG DmPG GmGRS nDP RnDP"
+ ],
+ "Tilang": [
+  "GmPnP GmPNS",
+  "SGmPnP mGPmG GmPNS PnP GmPNSGS mPnP mGPmGS"
+ ],
+ "Lalit": [
+  "MmG NrGm MdNS",
+  "NrGm MmG MdNS NrNdMd MGrS"
+ ],
+ "Miyan Malhar": [
+  "nDNS mmR mRP mgmRS",
+  "nDN mmR mRP mgmRS mPnDnDN SDnmP mPDNS SRS DnmP nnPmPmg Pmg mgmR"
+ ],
+ "Gaud Malhar": [
+  "",
+  "SRS RGm GmRP mPDnP mPDNS RmnRS SDnDP GPmG mGmR NRS"
+ ],
+ "Chandrakauns": [
+  "mdNd mgmgS",
+  "dNS mgmgS Smgmg Smgmd mNdN dSNS SNdm gmgS"
+ ],
+ "Puriya": [
+  "NrGM NMG MMG",
+  "NDNrG NrGM GMDN NMG GMD GMG MMG MGrS"
+ ],
+ "Sohani": [
+  "GMDNSrS GMDGMG",
+  "GMDGMG NSG MDNSrS SrNSDN NDG MGrS"
+ ],
+ "Multani": [
+  "NSgMPg MgMPN",
+  "NSgSrS SgM MgMg MgMPN PNS NSdP MPgMg SgMPg MgSrN NSMg SrS"
+ ],
+ "Madhuvanti": [
+  "gMPNS DMPg PgRSR",
+  "SNS MgRSRS MgPM gMgP PMDDP gMPN PNSgRS RNSDP DMPg MPgRSR"
+ ],
+ "Gorakh Kalyan": [
+  "SRmnD RmRSn",
+  "SRm nDS mRm DnDm mRnDS mDnDm"
+ ],
+ "Chhayanat": [
+  "",
+  "SRGmP SDnP NSGR RGmD PRGmRS RGmnDP PDPPS SNRS DPm GmnDPR GmRS SSmGP DNS SDPR GmP"
+ ],
+ "Poorvi": [
+  "dPMP GMGrS",
+  "SNSrG MGrG rGmG rGMP dMPM GmrG MdNS NrNd dMGmrG rSNSrG"
+ ],
+ "Puriya Dhanashri": [
+  "NrGMP PMGMrGP",
+  "NrGMP PMGMrG MdP MdNS NdP PdPMGMrG"
+ ],
+ "Basant": [
+  "MdS NdP PMGM MGrS",
+  "MdNS NdPMGMG MGMdMNdSNrS rNdP dPMGMG GMNdPMG MGrS SmG"
+ ],
+ "Madhmad Sarang": [
+  "nSR RmR nPmR",
+  "nSR RmR PmR nPmRnS nPmR RnS"
+ ],
+ "Shuddha Sarang": [
+  "RMPmR NDSNRS",
+  "SNSR RmR PNDS NRS PRmR NSR NSRmRMP RMPN PNSRS RSNDP mRSN"
+ ],
+ "Brindavani Sarang": [
+  "RmPmR mPnPmR RmPNS",
+  "NSR RmPmR RmPnP RmPNS RNSnP nPmR"
+ ],
+ "Bhupal Todi": [
+  "grSdS PdSrg",
+  "dSgrgrS SgrgP gPdP gPdS SdSgrgP grS SdP gPdPgrS"
+ ],
+ "Bilaskhani Todi": [
+  "SrgP Pdndm rgrS",
+  "SrgP PdP Pdndmgr rgrS Srnd dSrgrnd gPdmgr grn"
+ ],
+ "Hameer": [
+  "GmND DDP",
+  "GmND GmDNS SND PMPGmR PGmRS"
+ ],
+ "Shree": [
+  "SNr rrP",
+  "SNr NGr MGr rMP PMGr rMPd rMPNS PNSNr rNdMd MPdMGr rdMGr GrSNr GrS"
+ ],
+ "Shankara": [
+  "GPNPG GPNDNS",
+  "PNSG GPRGRS GPNDSNPG GPNDNS RNSNDSN DPG GPNPG"
+ ],
+ "Marubihag": [
+  "NSGMPMG SmGP MGSRS",
+  "PNSG RSRS NSGMPMG SmGMDP DMPMG GMPNDP PMGMGNS RNSNDP DPMG GMDPMG GMGRS"
+ ],
+ "Gaud Sarang": [
+  "GRmGPRS",
+  "SRNSGRmG GmRmG SGRmGP PMPMPMG PMDPS NRSNDP PMDPMG RGRm GPRS"
+ ],
+ "Deshkar": [
+  "PGPD PDGP",
+  "SRGPD DGP PDGP DSRDRS SDDP GRS SDS SGPDP"
+ ],
+ "Tilak Kamod": [
+  "PNSRGS SPDmG SRGSN",
+  "SNS RmPNS RSNS PDPmG GRGRS"
+ ],
+ "Des": [
+  "RRmP nDP RmGR",
+  "NSRmGR RRmmP RmPnDP mPNNS NSR RGNS RnDP PDmGR mGR"
+ ],
+ "Bihag": [
+  "NSGm PMGmG PmGRS",
+  "NSGm GRS NSGmGP PMGmG PmG PGmG GmPDGmG PmGRS"
+ ],
+ "Kedar": [
+  "MPDPm",
+  "SRS MPDPm MPDNS NSDNDP DMPm mRRS"
+ ],
+ "Yaman": [
+  "DNR GMD PMGRS",
+  "NDNRG GMDN SNDNDP MGRG GMPMGR GRS"
+ ],
+ "Bhupali": [
+  "SRS SDS SGRG GRS",
+  "SSD SRG GRS SDS SGRG GRPG PRG RGR SRS GRGP PGDPPG GPRG"
+ ],
+ "Bhairav": [
+  "GmP GmGrS NdNS NSNdP",
+  "SGr GrS NdNS NSGm GmGrS SrGmP PGmNd PGmPGmGr GmNd GmPdNS rSNSNd"
+ ],
+ "Malkauns": [
+  "ndnS mgmgS",
+  "SdnS dnSmgm mgS Sgmdm gmdn mdndnS nSgnSnd gmdm SgmgnS"
+ ],
+ "Bageshri": [
+  "SgmD gmnD mPDmg",
+  "SnD DnS Sgm gmD gmnD gmDnS mgRS SnDm mPDmg"
+ ],
+ "Durga": [
+  "RRmR DDS DmPDS",
+  "RmPD PDm mPDDm DmPDS DDS SDDm mPD mRDS"
+ ],
+ "Kafi": [
+  "mPD mPmgR",
+  "SRgmP mPDmgR gRSRmP PnPmPgRS mPmgRg mPDmPgR gRgS SgRS mPDnS DnDPDnS RnSnDP"
+ ],
+ "Bilawal": [
+  "SGRGP PNDNS PDmGmRS",
+  "SGRGP GPDNDPmG GPNDNS DGPmG RGPmG mRS"
+ ],
+ "Khamaj": [
+  "SGmP nDP DmG",
+  "SGmPDnD SnD mDmG mPDmG SnDPDmG"
+ ],
+ "Asavari": [
+  "nSR ndP mPd mgR",
+  "PmPSnd PdnS dgRgRSRnd dmPmg SRS mRmPnd"
+ ],
+ "Bhimpalasi": [
+  "nSm gmPnDP nSmgRS",
+  "nSgR SnSm gmPnDP mPgmPSn PnSgRS SnDP DPmPmg mPmg mgRS"
+ ],
+ "Marwa": [
+  "DNrG MGrN DNrS",
+  "DNrGMD MGrND NGr DNrS"
+ ],
+ "Todi": [
+  "rgrS gMd",
+  "NSrg rgr rgMP gMdP MgMd NdP MdNS NSrgr dNSrg rgrS NrNdP NdMg"
+ ],
+ "Bhairavi": [
+  "SgmPdP",
+  "SnSgmdP mgmP dmPmg dnSrgrS gmdnS SrnSndP dPmPmg Srgm grS"
+ ],
+ "Hansadhwani": [
+  "PNS SGR",
+  "PNSGR RGPGR SRG RSR GPN PNS RGRS NPGPGR"
+ ],
+ "Ahir Bhairav": [
+  "DnrS GmGrS",
+  "DnrS SrGm GmGr GmPDnDP DnS SnDP"
+ ]
+}
+// Reviewed pakad fragments from the Rag table on Scribd.
+const tableCues={
+ "Bhairav": "GmP",
+ "Bhairavi": "SgmP",
+ "Bhimpalasi": "nSm mPg mgRS",
+ "Bhupali": "GRSD SRG DPG",
+ "Bihag": "GmP GmG",
+ "Bilaskhani Todi": "dSrg",
+ "Darbari Kanada": "gmRS dnSRS",
+ "Des": "RmP nDP DmGR",
+ "Deshkar": "DDP GPDP GRS",
+ "Durga": "DmR mPDmR",
+ "Kamod": "MPDP GmP GmRS",
+ "Kedar": "DPm PmRS",
+ "Malkauns": "mdnd",
+ "Miyan Malhar": "RmRS PgmRS",
+ "Patdeep": "mPNS",
+ "Shuddha Kalyan": "GRS NDNDP",
+ "Tilak Kamod": "RPmG",
+ "Tilang": "NSGmP SnP"
+}
 function pitch(x,start,rate){
  // YIN cumulative mean normalized difference over a fixed comparison window
  const max=Math.ceil(rate/65), n=3*max, d=new Float64Array(max+2)

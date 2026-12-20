@@ -17,7 +17,7 @@ The scorer tests 70 ragas and 12 tonic hypotheses. It uses YIN pitches, FFT peak
 
 ## Evaluation
 
-The model reports five-fold out-of-fold results. Grouping uses performer tags from filenames with some aliases normalized. These are approximate identities. Identical first minutes of decoded audio are deduplicated across sources. The resulting 507 excerpts span 70 labels and 10.15 hours. Of these, 120 come from the catalogue and the remainder from the essays. See coverage.csv for sample counts, approximate performer counts and out-of-fold hits per raga. Each fold fits weights and scaling on its training portion only. The rules baseline uses the same revised templates. The deployed model is refit on all rows. This small, imbalanced evaluation does not establish performance on independent collections or improvement for any specific ornament. No audio or article text is sent to the client.
+The model reports five-fold out-of-fold results. Grouping uses performer tags from filenames with some aliases normalized. These are approximate identities. Identical first minutes of decoded audio are deduplicated across sources. The 575 excerpts span 70 labels and 10.87 hours. Of these, 120 come from the catalogue, 387 from the essays and 68 from the Raga Junglism manifest. Run `python ml/check_sources.py` to check sources, performer folds and first-choice metrics. See coverage.csv for sample counts, approximate performer counts and out-of-fold hits per raga. Each fold fits weights and scaling on its training portion only. The rules baseline uses the same revised templates. The deployed model is refit on all rows. This small, imbalanced evaluation does not establish performance on independent collections or improvement for any specific ornament. No audio or article text is sent to the client.
 
 ## Pair comparisons
 
@@ -29,10 +29,10 @@ The comparison rows use the same five grouped folds as the general evaluation. E
 
 | Pair | General restricted to pair | Contour only | Combined |
 | --- | ---: | ---: | ---: |
-| Des / Tilak Kamod | 26/33 | 24/33 | 26/33 |
-| Bhupali / Deshkar | 22/28 | 21/28 | 23/28 |
+| Des / Tilak Kamod | 28/35 | 25/35 | 28/35 |
+| Bhupali / Deshkar | 24/30 | 23/30 | 24/30 |
 
-See pair-evaluation.csv for individual predictions. Full-library top-one accuracy was 154/507, with 287/507 in the first three. The latest profile revision reused the same folds and recordings. These development results informed the feature and pair weighting choices. Run node ml/verify.js corpus/*.pcm to check browser feature parity.
+See pair-evaluation.csv for individual predictions. Full-library top-one accuracy was 178/575, with 329/575 in the first three. The latest profile revision reused the same folds and recordings. These development results informed the feature and pair weighting choices. Run node ml/verify.js corpus/*.pcm to check browser feature parity.
 
 ## Continuous pitch and lead separation
 
@@ -40,7 +40,7 @@ The browser decodes up to two minutes of analysis input into 16 kHz mono. Playba
 
 The lead waveform uses soft masks around the tracked harmonics and overlap-add synthesis with the original phase. The backing track is the residual. The two sum to the mono input before WAV quantization and clipping. These are estimates. Coincident harmonics, loud moving accompaniment, missing fundamentals and sustained tones can cause leakage or incorrect pitch selection. A single pitch path cannot follow multiple independent soloists.
 
-The lead classifier uses stable runs of at least 80 ms from the continuous track. It retains the original spectral summary for drone and tonic evidence. The CSV and graph preserve the unrounded path. Combined mode averages scores for each raga and tonic before sorting. It uses lead notes for swara and phrase displays. The original mix option preserves the previous analysis. Short clips under ten seconds use the selected note source with the rules scorer. Pair classifiers retain their original training and should be considered exploratory on lead notes.
+The lead classifier uses stable runs of at least 80 ms from the continuous track. It retains the original spectral summary for drone and tonic evidence. The CSV and graph preserve the unrounded path. Combined mode averages scores for each raga and tonic before sorting. It uses lead notes for swara and phrase displays. The original mix option preserves the previous analysis. Short clips under ten seconds use the selected note source with the rules scorer. Pair classifiers train on the original mix and should be considered exploratory on lead notes.
 
 After the main training run, reproduce lead training from the same PCM cache with the following commands.
 
@@ -53,16 +53,18 @@ node test-listen.js
 
 The first command skips waveform rendering while retaining the same pitch estimates. The second uses the exact fold assignments from evaluation.csv, checks the original predictions, writes lead-evaluation.csv and refits dist/lead-model.js. Test clips with insufficient stable lead notes fall back to mix predictions. These tests use raga labels only. They cannot establish separation quality or pitch accuracy on the archive because it has no reference stems or frame-level pitch annotations.
 
-On the 507 deduplicated recordings, all had enough lead notes. The existing performer-grouped evaluation returned the following counts. Combined is the default for recordings of at least ten seconds when both tracks are usable. The same evaluation informed that default, so these are development results.
+On the 575 deduplicated recordings, all had enough lead notes. The existing performer-grouped evaluation returned the following counts. Combined is the default for recordings of at least ten seconds when both tracks are usable. The same evaluation informed that default, so these are development results.
 
 | Source | First choice | First three |
 | --- | ---: | ---: |
-| Original mix | 154 | 287 |
-| Lead | 169 | 283 |
-| Combined | 166 | 295 |
+| Original mix | 178/575 (31.0%) | 329/575 (57.2%) |
+| Lead melody | 196/575 (34.1%) | 319/575 (55.5%) |
+| Combined | 204/575 (35.5%) | 340/575 (59.1%) |
+| Parrikar subset, combined | 180/507 (35.5%) | 297/507 (58.6%) |
+| Raga Junglism subset, combined | 24/68 (35.3%) | 43/68 (63.2%) |
 
 The six-second synthetic regression test combines a sliding tone with vibrato, a two-tone drone and rhythmic noise. The pitch test measures absolute cents error against the known instantaneous fundamental. The waveform gain is ten times the base-10 log of the original squared error divided by the separated squared error, using the known dry melody as reference. The separate pause and sustained-tone tests exercise unvoiced detection.
 
 ## Re-evaluating outline changes
 
-For repeated experiments with unchanged recordings and pitch extractors, run `node ml/cache-track.js corpus/*.pcm` after the mix export, then `node ml/rescore.js corpus/*.pcm` after each profile change. This reuses saved notes and spectra for both tracks. Run both training scripts again. Regenerate all observations and curves whenever the audio or pitch extractors change. [Methodology](../docs/methodology.md) describes the 43 features and fold-specific pitch distributions.
+For repeated experiments with unchanged recordings and pitch extractors, run `node ml/cache-track.js corpus/*.pcm` after the mix export, then `node ml/rescore.js corpus/*.pcm` after each profile change. This reuses saved notes and spectra for both tracks. Run both training scripts again. Regenerate all observations and curves whenever the audio or pitch extractors change. [Methodology](../docs/methodology.md) describes the 46 features and fold-specific pitch distributions.
