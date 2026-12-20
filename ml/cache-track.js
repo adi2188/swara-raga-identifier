@@ -1,6 +1,6 @@
 // Cache pitch observations separately so changes to raga profiles are cheap to test.
 const fs=require('node:fs')
-const track=Function(['features','octave','melody'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
+const track=Function(['features','octave','predominant','melody'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
 return x=>{const {hz}=separateMelody(x,undefined,false);return {hz,notes:leadNotes(x,hz)}}`)()
 for(const file of process.argv.slice(2)){
  const raw=fs.readFileSync(file)

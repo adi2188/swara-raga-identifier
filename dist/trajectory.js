@@ -55,8 +55,38 @@ function pathEvidence(path,model){
  const estimate=prior.indexOf(Math.max(...prior))
  return {prior,estimate,score:(name,sa)=>prior[sa]+dot(vectors[sa],model.motion[name])}
 }
-function blendCandidates(lead,mix,evidence){
+// A second-order Markov model. Encode three consecutive swaras in base 12.
+// The same note repeated across a long pause begins a new sequence.
+function phraseWindows(notes){
+ const triples=[]
+ let previous=null,older=null
+ for(const n of notes){
+  if(previous===null||n.gap>.24||Math.abs(n.p-previous)>9){
+   previous=n.p;older=null;continue
+  }
+  if(previous===n.p)continue
+  if(older!==null)triples.push([older,previous,n.p])
+  older=previous;previous=n.p
+ }
+ return Array.from({length:12},(_,sa)=>triples.map(([a,b,c])=>
+  ((a+120-sa)%12)*144+((b+120-sa)%12)*12+(c+120-sa)%12))
+}
+function sequenceScore(windows,weights){
+ return .008*windows.reduce((sum,t)=>sum+weights[t],0)/(windows.length+20)
+}
+function blendCandidates(lead,mix,evidence,windows){
  const lookup=new Map(mix.map(r=>[r.name+'|'+r.sa,r.logit]))
- for(const r of lead)r.logit=(r.logit+lookup.get(r.name+'|'+r.sa))/2+evidence.score(r.name,r.sa)
+ for(const r of lead){
+  r.logit=(r.logit+lookup.get(r.name+'|'+r.sa))/2+evidence.score(r.name,r.sa)
+  if(windows)r.logit+=sequenceScore(windows[r.sa],phraseModel[r.name])
+ }
  return lead.sort((a,b)=>b.logit-a.logit)
+}
+
+// Explain only observed transitions that carry positive model evidence.
+function phraseExamples(windows,weights){
+ const seen=new Map()
+ for(const id of windows)if(weights[id]>0)seen.set(id,(seen.get(id)||0)+1)
+ return [...seen].sort(([a,n],[b,m])=>weights[b]*m-weights[a]*n).slice(0,3)
+  .map(([id,count])=>({count,steps:[Math.floor(id/144),Math.floor(id/12)%12,id%12]}))
 }

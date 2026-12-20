@@ -1,0 +1,23 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {phraseWindows,sequenceScore,phraseExamples}=Function(fs.readFileSync('dist/trajectory.js','utf8')+
+ ';return {phraseWindows,sequenceScore,phraseExamples}')()
+const trace=(pitches,gaps=[])=>pitches.map((p,i)=>({p,gap:gaps[i]||0}))
+const path=phraseWindows(trace([60,60,62,64,60]))
+assert.deepEqual(path[0],[28,336])
+assert.deepEqual(phraseWindows(trace([65,67,69,65]))[5],path[0])
+assert.deepEqual(phraseWindows(trace([60,62,64],[0,0,.25]))[0],[])
+assert.deepEqual(phraseWindows(trace([60,72,74]))[0],[])
+const w=Array(1728).fill(0)
+w[28]=1200;w[336]=-50
+assert.equal(sequenceScore([],w),0)
+assert(Math.abs(sequenceScore(path[0],w)-9.2/22)<1e-10)
+assert.equal(sequenceScore(phraseWindows(trace([64,62,60]))[0],w),0)
+assert.deepEqual(phraseExamples([28,28,336],w),[{count:2,steps:[0,2,4]}])
+const {leadProbability,net}=Function(['predominant','melody'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+
+ ';return {leadProbability,net:melodyNet}')()
+assert.equal(net[0][0][0].length,19)
+const simple=Array(19).fill(0)
+const score=leadProbability(simple,net)
+assert(score>=0&&score<=1)
+assert.notEqual(score,leadProbability(Array(19).fill(.5),net))
+console.log('Sequence order, tonic rotation, breaks and evidence passed')

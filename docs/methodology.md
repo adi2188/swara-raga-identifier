@@ -17,8 +17,12 @@ flowchart TD
     J["Raga Junglism clips"] --> B
     K["Pakad and chalan from Raga Junglism and the Rag table"] --> D
     C["Parrikar essays"] --> D["Hand-coded raga profiles"]
+    O["Synthetic leads with accompaniment"] --> P["Neural candidate scorer"]
+    P --> E
     B --> E["Extract mix and lead features"]
     D --> E
+    E --> Q["Learn raga-specific swara sequences"]
+    Q --> F
     E --> F["Fit and evaluate by performer group"]
     F --> G["Export JavaScript model weights"]
   end
@@ -85,7 +89,8 @@ flowchart TD
   A --> D["Persistent spectral peaks for tonic evidence"]
   B --> E["Stable mix notes"]
   C --> F["Harmonic candidates plus unvoiced state"]
-  F --> Q["Continuous pitch path"]
+  F --> V["Neural candidate scores"]
+  V --> Q["Continuous pitch path"]
   Q --> G["Neural octave check"]
   G --> R["Fractional pitch and temporal movement"]
   R --> T["Sa estimate"]
@@ -103,6 +108,8 @@ flowchart TD
   K --> L["Accompaniment estimate"]
   E --> M["Mix ranker"]
   H --> N["Lead ranker"]
+  H --> W["Three-note sequence evidence"]
+  W --> U
   D --> M
   D --> N
 ```
@@ -119,11 +126,19 @@ The algorithm draws on Alain de Cheveigné and Hideki Kawahara (2002), [“YIN, 
 
 1. Average a subsample of spectra to estimate persistent energy. Attenuate persistent bins and mark regions that resemble only the background when the recording contains movement elsewhere.
 2. Refine spectral peaks between FFT bins. Score candidate fundamentals using support from up to eight harmonics. Keep up to seven candidates and an unvoiced option.
-3. Use dynamic programming to maximize cumulative evidence with a penalty for pitch jumps. Trace back through the best path. Export the unrounded frequencies to CSV with blank entries at gaps.
+3. Score each voiced candidate with the neural model below. Use dynamic programming to maximize cumulative evidence with a penalty for pitch jumps. Trace back through the best path. Export the unrounded frequencies to CSV with blank entries at gaps.
 4. Apply a soft mask near up to 28 harmonics of the selected pitch. Preserve phase, invert the transform and normalize overlapping windows. Subtract the lead estimate from the mono input to obtain the residual accompaniment.
 5. Group stable lead pitches lasting at least 80 ms for classification. A short transition with intermediate pitches can mark a slide. The classifier uses this pitch path directly, so offline training can skip waveform reconstruction.
 
 The pitch trace captures finer motion than the stable-note representation. A single path cannot follow two soloists at once. Shared harmonics can leak across tracks, and the tracker can briefly follow percussion or a drone. The two signals reconstruct the input before WAV clipping and quantization.
+
+### Predominant melody network
+
+The [training generator](../ml/mixtures.js) synthesizes 240 three-second mixtures with changes in tonic, tempo, vibrato and harmonic content. An offset copy of the melody competes with the lead. A sustained drone and rhythmic noise vary in level. The lead stops for the final 350 ms. Every other 10 ms frame provides training examples. A candidate is positive when the lead is active and its frequency falls within 50 cents of the reference. Training stopped at the 45-epoch cap before the optimizer reported convergence. The resulting 127,199 candidate examples train a [feed-forward classifier](../ml/predominant.py) with 19 inputs, hidden layers of 16 and 8 ReLU units and a sigmoid output.
+
+Inputs include harmonic salience, salience relative to the strongest candidate, log frequency, and eight pairs of raw and background-suppressed magnitudes sampled relative to the proposed fundamental. For each candidate the path decoder uses 0.75 times the harmonic score plus 0.35 times the neural output. Where the spectrum supports a missing fundamental, the original harmonic score is preserved for the octave check. This is a hybrid extractor. The network scores competing pitches and the temporal decoder chooses the path. A frequency missing from the initial shortlist may still be lost.
+
+On 60 additional mixtures from a different seed, the v10 tracker matched 15,202 of 15,900 lead frames within 50 cents (95.6%). The neural tracker matched 15,321 (96.4%). False detections during lead pauses fell from 1,182 to 1,152 of 2,100 frames. More than half the pause frames still followed other sounds. These synthetic tests do not establish accuracy on live recordings.
 
 ## Scoring a recording
 
@@ -160,7 +175,7 @@ The mix model blends 70% of the full linear weights with 30% from a fit using on
 
 Each model also learns a pitch distribution per raga. We log-transform the three 12-bin histograms with a 0.003 offset, remove each channel mean and normalize the 36 values together to unit length. For each training excerpt we rotate these vectors to each possible Sa and average them using the softmax of the labelled raga’s tonic scores. We sum aligned vectors by raga and divide by the number of examples plus three to reduce the influence of sparse classes. Each candidate receives four times the dot product with its corresponding template. All templates are learned inside the training fold.
 
-At inference the combined mode averages scores for the same raga and tonic, then adds the tonic and movement terms described below. Each raga’s strongest tonic determines its rank. Combined mode displays the lead notes and is available when both tracks have enough evidence and the clip lasts at least ten seconds. The note-overlap percentage describes scale fit. It is not a probability of correctness.
+At inference the combined mode averages scores for the same raga and tonic, then adds tonic, movement and sequence evidence. Each raga’s strongest tonic determines its rank. Combined mode displays the lead notes and is available when both tracks have enough evidence and the clip lasts at least ten seconds. The note-overlap percentage describes scale fit. It is not a probability of correctness.
 
 ### Tonic and movement model
 
@@ -169,6 +184,17 @@ The [octave detector](../ml/octave.py) is an eight-unit neural classifier traine
 The [trajectory extractor](../dist/trajectory.js) processes voiced pitch every 10 ms, even during short runs excluded from the stable-note list. It distributes fractional pitches between adjacent semitones. Nine histograms capture pitch, steady regions, glides, small reversals, four categories of motion over 300 ms and phrase endings. These are local indicators of ornaments. They do not classify named ornament techniques. Square-root normalization, rotation by each possible Sa and centering produce a 108-value vector. A dot product with a learned, regularized raga template contributes to the ranking.
 
 The [dedicated Sa estimator](../ml/trajectory.py) scores 12 tonic candidates from spectral energy, persistence, bass, continuous pitch and steady regions. Training uses soft tonic estimates from the two rankers conditioned on the labelled raga within each training fold. At inference the Sa model uses audio alone. Its score is added to the joint ranking, leaving alternative tonics available. Manual selection restricts all candidates to one tonic. The app shows both estimates in combined mode. This is weak supervision because the 575 recordings lack verified tonic labels.
+
+### Learning characteristic phrases
+
+The [sequence model](../ml/phrases.py) learns a separate second-order Markov model for each raga. For example, after Sa and Re the probability of Ga depends on the order of those two preceding notes. The model is trained from extracted sequences. The hand-coded phrase cues remain separate features.
+
+1. Collapse consecutive repetitions of a pitch. Reset at a gap over 240 ms or a jump exceeding nine semitones. Encode each ordered triple at each of twelve possible tonics.
+2. Inside each training fold, use the labelled raga’s distribution over Sa from the combined rankers to weight rotations. Each recording contributes its counts scaled by 80 divided by the number of triples plus 30.
+3. Estimate the next-swara distribution for each two-swara history. Smooth sparse histories toward shorter histories and transitions shared across ragas. The evidence for each triple is a log probability ratio against the pooled model, rounded to thousandths.
+4. For each candidate at inference, sum the observed log ratios and multiply by eight divided by the triple count plus 20. This reduces the influence of short excerpts. The scale factor was selected on development folds. Combined mode displays up to three observed sequences with the largest positive contributions. These are supporting patterns and can be shared by other ragas.
+
+The model uses pitch classes and short contexts. It cannot capture an entire alap or directly encode the shape of a meend. Continuous motion features supplement these sequences.
 
 ### Optional pair models
 
@@ -181,36 +207,45 @@ Five-fold grouped cross-validation keeps recordings with the same normalized per
 | Input | Correct first | Correct within three |
 | --- | ---: | ---: |
 | Original mix | 178/575 (31.0%) | 329/575 (57.2%) |
-| Lead melody | 199/575 (34.6%) | 323/575 (56.2%) |
-| Combined | 213/575 (37.0%) | 348/575 (60.5%) |
-| Parrikar subset, combined | 191/507 (37.7%) | 306/507 (60.4%) |
-| Raga Junglism subset, combined | 22/68 (32.4%) | 42/68 (61.8%) |
+| Lead melody | 205/575 (35.7%) | 325/575 (56.5%) |
+| Combined | 233/575 (40.5%) | 369/575 (64.2%) |
+| Parrikar subset, combined | 207/507 (40.8%) | 326/507 (64.3%) |
+| Raga Junglism subset, combined | 26/68 (38.2%) | 43/68 (63.2%) |
 
-Version 9 got 204 first choices and 340 top-three hits overall. On Parrikar the change was 180 to 191 first choices and 297 to 306 top-three hits. On Raga Junglism the change was 24 to 22 first choices and 43 to 42 top-three hits. We preserved their fold assignments and assigned new performer tags by a deterministic hash. The subset rows are grouped cross-validation results with both sources in training. They do not measure transfer to an entirely new archive. Model choices used these development folds. See [individual predictions](../ml/lead-evaluation.csv).
+### Comparing the two changes
 
-On the same 575 recordings the octave-corrected rankers alone reached 208 first and 337 top-three results. Adding only tonic evidence gave 209 and 347. Adding only movement gave 213 and 341. Combining both gave 213 and 348. These comparisons used the same development folds to select model settings.
+| Extractor | Learned sequences | Correct first | Correct within three |
+| --- | --- | ---: | ---: |
+| v10 | Off | 213 | 348 |
+| Neural | Off | 217 | 351 |
+| v10 | On | 241 | 366 |
+| Neural | On | 233 | 369 |
+
+The same 575 excerpts and performer folds were used throughout. The older extractor with learned sequences gave the best first-choice count. The app uses the two new models together in combined mode, which gave the best top-three count. The neural model did not consistently improve first choices. Both sources participate in the training folds. These development results informed model settings. See [individual predictions](../ml/lead-evaluation.csv), including the first choice without the phrase model.
 
 ### Independent audio check
 
-For [five Saraga excerpts](../ml/saraga-evaluation.csv) outside the training corpus, both the dedicated and joint Sa estimates agreed with the supplied tonic pitch class on all five. Version 9 and the updated version each placed two first and four in the top three. The supplied tonic also gave two first choices. With only five performances by three artists these results cannot establish generalization.
+We reserved [five Saraga excerpts](../ml/saraga-evaluation.csv) from three performers for evaluation. The dedicated Sa model matched the supplied tonic pitch class on all five, as did the joint estimate. Version 10 identified two ragas first and four within three. This release identified three first and four within three. Supplying the reference tonic gave three first choices. This sample is too small to establish generalization.
 
-Of 34,398 reference-voiced frames sampled at 10 ms, the new tracker agreed within 50 cents on 15,991 (46.5%), down from 16,250 (47.2%). Rounded pitch-class agreement relative to the supplied tonic was unchanged at 23,192 (67.4%). Unvoiced predictions count as misses. The reference pitch and tonic are automated estimates, so these are agreement figures. The synthetic weak-fundamental stress test improved from 0 to 2,256 of 2,400 frames within 50 cents. The competing-melody test stayed at 1,763. We used the weak-fundamental fixture in development.
+Among 34,398 reference-voiced frames sampled every 10 ms, pitch agreement within 50 cents changed from 46.5% to 48.3%. Rounded swara agreement relative to the supplied Sa changed from 67.4% to 66.3%. Unvoiced predictions count as misses. Saraga pitch and tonic tracks are automated estimates. The weak-fundamental stress test retained 2,256 of 2,400 matches within 50 cents. The competing-melody fixture rose from 1,763 to 1,786. These two synthetic fixtures informed development.
 
 With the correct pair supplied in advance, the pair models got 28 of 35 Des or Tilak Kamod examples and 24 of 30 Bhupali or Deshkar examples right. These are easier tasks than searching all 70 ragas. See [pair predictions](../ml/pair-evaluation.csv).
 
-The archive supplies raga labels, but no isolated reference stems or frame-level pitch labels. [The synthetic test](../test-melody.js) therefore uses a known sliding tone with vibrato, drone and rhythmic noise. On that mixture, median absolute pitch error was about 2.3 cents and the estimated lead improved signal-to-noise ratio by about 11.5 dB. Those figures apply to that test signal only.
+The archive supplies raga labels, but no isolated reference stems or frame-level pitch labels. [The synthetic test](../test-melody.js) therefore uses a known sliding tone with vibrato, drone and rhythmic noise. On that mixture, median absolute pitch error was about 2.3 cents and the estimated lead improved signal-to-noise ratio by about 11.4 dB. Those figures apply to that test signal only.
 
 ## Reproduction and release
 
 For local playback, follow the [quick start](../README.md). For retraining, see [the offline workflow](../ml/README.md). Use recordings you have the right to process. The live archive can change, so compare the regenerated manifest and hashes with the committed evaluation before comparing scores.
 
-The exported [mix model](../dist/model.js) and [lead model](../dist/lead-model.js) travel with the HTML and scripts. Serve only the static application directory. Keep audio caches outside the served directory. The following checks run without downloading archive recordings.
+The exported [mix model](../dist/model.js), [lead model](../dist/lead-model.js), [neural weights](../dist/predominant.js) and [sequence weights](../dist/phrases.js) travel with the HTML and scripts. Serve only the static application directory. Keep audio caches outside the served directory. The following checks run without downloading archive recordings.
 
 ```sh
 node test.js
 node test-wav.js
 node test-library.js
 node test-contour.js
+node test-pitch.js
+node test-phrases.js
 node test-melody.js
 node test-listen.js
 ```

@@ -1,6 +1,6 @@
 // Supply 16 kHz signed little-endian mono 16-bit PCM, with a sibling .tonic in Hz.
 const fs=require('node:fs')
-const evaluate=Function(['engine','features','model','lead-model','octave','melody','trajectory']
+const evaluate=Function(['engine','features','model','lead-model','octave','predominant','melody','phrases','trajectory']
  .map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
 return async(x,ref,rows)=>{
  const {hz}=separateMelody(x,undefined,false)
@@ -19,7 +19,8 @@ return async(x,ref,rows)=>{
  const path=trajectory(hz,mix.spectrum)
  const reference=(Math.round(69+12*Math.log2(ref/440)-path.offset)+120)%12
  const evidence=pathEvidence(path,leadModel)
- const rankAt=pc=>blendCandidates(recognize(notes,pc,leadModel),recognize(mix,pc),evidence)
+ const windows=phraseWindows(notes)
+ const rankAt=pc=>blendCandidates(recognize(notes,pc,leadModel),recognize(mix,pc),evidence,windows)
  const ranked=rankAt(-1)
  const best=ranked[0]
  return [western[reference],western[evidence.estimate],western[best.sa],

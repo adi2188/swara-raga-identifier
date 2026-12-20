@@ -1,4 +1,4 @@
-importScripts('engine.js','features.js','octave.js','melody.js')
+importScripts('engine.js','features.js','octave.js','predominant.js','melody.js')
 onmessage=async({data:x})=>{
  try{
   const {lead,hz}=separateMelody(x,p=>postMessage({progress:Math.round(.6*p)}))

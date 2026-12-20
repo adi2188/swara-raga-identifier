@@ -1,5 +1,5 @@
 const fs=require('fs')
-eval(['engine','features','octave','melody'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
+eval(['engine','features','octave','predominant','melody'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
 for(const mode of ['clean','ornament','drone','weak fundamental','second melody']){
  let total=0,ok=0,held=0,heldOK=0,oct=0,voiced=0
  const seq=[0,2,4,6,9,11,12,11,9,7,6,4,2,0,4,2,6,4,2,0]

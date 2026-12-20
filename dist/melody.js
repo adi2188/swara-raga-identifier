@@ -1,5 +1,5 @@
 // Mono 16 kHz. One centered Hann frame per 10 ms, including padded edges.
-function separateMelody(x,progress=()=>{},render=true){
+function separateMelody(x,progress=()=>{},render=true,observe=null){
  const N=1024,H=160,B=N/2,bin=16000/N,count=Math.ceil(x.length/H)
  const win=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/N))
  const re=new Float64Array(N),im=re.slice(),cos=win.map((_,i)=>Math.cos(2*Math.PI*i/N)),sin=win.map((_,i)=>Math.sin(2*Math.PI*i/N))
@@ -86,6 +86,24 @@ function separateMelody(x,progress=()=>{},render=true){
    }
   }
   row.sort((a,b)=>b.value-a.value);row.length=Math.min(row.length,7)
+  if(observe||typeof melodyNet!=='undefined'){
+   const high=row[0]?.value||1
+   for(const candidate of row){
+    const f=candidate.hz/bin
+    const inputs=[candidate.value,candidate.value/high,Math.log2(f/16)]
+    for(const h of [.5,1,1.5,2,3,4,5,6]){
+     const k=Math.round(h*f)
+     inputs.push(Math.min(2,mag[k]/peak),sal[k]/peak)
+    }
+    if(observe)observe(t,candidate.hz,inputs)
+    else{
+     const probability=leadProbability(inputs,melodyNet)
+     // Preserve the octave detector’s candidate when a strong 3:2 partial is present.
+     const missing=inputs[7]>.3*inputs[5]&&inputs[3]<.23*inputs[5]
+     candidate.value=missing?candidate.value:.75*candidate.value+.35*probability
+    }
+   }
+  }
   row.push({hz:0,value:.28})
   // Dynamic programming discourages octave errors while retaining portamento.
   const prev=path[t-1]
@@ -185,4 +203,18 @@ function leadNotes(x,hz){
  out.seconds=x.length/16000
  out.spectrum=spectrum(x,16000,offset)
  return out
+}
+
+// Small feed-forward network evaluated per competing harmonic candidate.
+function leadProbability(input,net){
+ for(const [weights,bias] of net){
+  const output=bias.slice()
+  for(let i=0;i<output.length;i++){
+   let x=output[i]
+   for(let j=0;j<input.length;j++)x+=weights[i][j]*input[j]
+   output[i]=output.length===1?1/(1+Math.exp(-x)):Math.max(0,x)
+  }
+  input=output
+ }
+ return input[0]
 }

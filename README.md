@@ -1,8 +1,8 @@
 # Swara
 
-Swara suggests Hindustani classical ragas from a recording. It estimates **Sa** (the tonic), follows the lead melody and compares the resulting swaras and phrases with 70 raga profiles. You can listen to the estimated lead and accompaniment separately, adjust Sa, and export the pitch trace or audio tracks. Analysis runs in your browser.
+Swara suggests Hindustani classical ragas from a recording. It estimates **Sa** (the tonic), uses a neural network to track the lead melody and compares the resulting swaras and phrases with 70 raga profiles. You can listen to the estimated lead and accompaniment separately, adjust Sa, and export the pitch trace or audio tracks. Combined mode uses a trained sequence model to estimate which swara tends to follow the previous two in each raga. It shows the sequences supporting its suggestion. Analysis runs in your browser.
 
-[Methodology and diagrams](docs/methodology.md) · [Source index](docs/sources.md) · [Training instructions](ml/README.md) · [Per-raga results](ml/coverage.csv)
+[Methodology and diagrams](docs/methodology.md) · [Source index](docs/sources.md) · [Training instructions](ml/README.md) · [Per-raga results](ml/sequence-evaluation.csv)
 
 ## Acknowledgements and citations
 
@@ -26,6 +26,6 @@ Open [localhost:3000](http://localhost:3000) and try **Tilak Kamod with drone an
 
 ## Interpreting results
 
-In five-fold testing grouped by performer tags, combined scoring placed the labelled raga first on **213 of 575** excerpts and in the top three on **348 of 575**. Treat the suggestions as a listening aid. The displayed note-overlap percentage measures how much of the detected melody fits a scale. Several ragas can share that scale.
+In five-fold testing grouped by performer tags, combined scoring placed the labelled raga first on **233 of 575** excerpts and in the top three on **369 of 575**. Treat the suggestions as a listening aid. The displayed note-overlap percentage measures how much of the detected melody fits a scale. Several ragas can share that scale.
 
 For a closer look, see [how evaluation works](docs/methodology.md#evaluation), [individual predictions](ml/lead-evaluation.csv) and [the two-raga comparisons](ml/pair-evaluation.csv).

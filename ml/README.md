@@ -17,7 +17,7 @@ The scorer tests 70 ragas and 12 tonic hypotheses. It uses YIN pitches, FFT peak
 
 ## Evaluation
 
-The model reports five-fold out-of-fold results. Grouping uses performer tags from filenames with some aliases normalized. These are approximate identities. Identical first minutes of decoded audio are deduplicated across sources. The 575 excerpts span 70 labels and 10.87 hours. Of these, 120 come from the catalogue, 387 from the essays and 68 from the Raga Junglism manifest. Run `python ml/check_sources.py` to check sources, performer folds and first-choice metrics. See coverage.csv for sample counts, approximate performer counts and out-of-fold hits per raga. Each fold fits weights and scaling on its training portion only. The rules baseline uses the same revised templates. The deployed model is refit on all rows. This small, imbalanced evaluation does not establish performance on independent collections or improvement for any specific ornament. No audio or article text is sent to the client.
+The model reports five-fold out-of-fold results. Grouping uses performer tags from filenames with some aliases normalized. These are approximate identities. Identical first minutes of decoded audio are deduplicated across sources. The 575 excerpts span 70 labels and 10.87 hours. Of these, 120 come from the catalogue, 387 from the essays and 68 from the Raga Junglism manifest. Run `python ml/check_sources.py` to check sources, performer folds and first-choice metrics. See [sequence-evaluation.csv](sequence-evaluation.csv) for the previous and current combined first choices and the new extractor without learned sequences. See coverage.csv for original mix sample counts, approximate performer counts and out-of-fold hits per raga. Each fold fits weights and scaling on its training portion only. The rules baseline uses the same revised templates. The deployed model is refit on all rows. This small, imbalanced evaluation does not establish performance on independent collections or improvement for any specific ornament. No audio or article text is sent to the client.
 
 ## Pair comparisons
 
@@ -40,7 +40,15 @@ The browser decodes up to two minutes of analysis input into 16 kHz mono. Playba
 
 The lead waveform uses soft masks around the tracked harmonics and overlap-add synthesis with the original phase. The backing track is the residual. The two sum to the mono input before WAV quantization and clipping. These are estimates. Coincident harmonics, loud moving accompaniment, missing fundamentals and sustained tones can cause leakage or incorrect pitch selection. A single pitch path cannot follow multiple independent soloists.
 
-The lead classifier uses stable runs of at least 80 ms from the continuous track. It retains the original spectral summary for drone and tonic evidence. The CSV and graph preserve the unrounded path. Combined mode adds tonic and trajectory evidence to the mean score for each raga and tonic. It uses lead notes for swara and phrase displays. The original mix option preserves the previous analysis. Short clips under ten seconds use the selected note source with the rules scorer. Pair classifiers train on the original mix and should be considered exploratory on lead notes.
+The neural candidate model scores competing pitches before path decoding. The lead classifier uses stable runs of at least 80 ms from the continuous track. It retains the original spectral summary for drone and tonic evidence. The CSV and graph preserve the unrounded path. Combined mode adds tonic, sequence and trajectory evidence to the mean score for each raga and tonic. It uses lead notes for swara and phrase displays. The original mix option preserves the previous analysis. Short clips under ten seconds use the selected note source with the rules scorer. Pair classifiers train on the original mix and should be considered exploratory on lead notes.
+
+The shipped neural extractor can be rebuilt with the following commands. Its training signal comes from deterministic synthetic mixtures. The phrase model learns from the archive after extracting the new pitch tracks. Neither uses Saraga for training.
+
+```sh
+node ml/mixtures.js /tmp/swara-candidates.f32
+OPENBLAS_NUM_THREADS=1 python ml/predominant.py /tmp/swara-candidates.f32
+node ml/mixtures.js --evaluate
+```
 
 After the main training run, reproduce lead training from the same PCM cache with the following commands.
 
@@ -49,21 +57,25 @@ node ml/cache-track.js corpus/*.pcm
 node ml/paths.js corpus/*.pcm
 node ml/rescore.js corpus/*.pcm
 OPENBLAS_NUM_THREADS=1 python ml/lead_eval.py corpus
+python ml/verify_phrases.py corpus
+node test-phrases.js
 node test-melody.js
 node test-listen.js
 ```
 
-The first command skips waveform rendering while retaining the same pitch estimates. The path and rescoring commands save trajectory features and both ranker inputs. The Python command uses the exact fold assignments from evaluation.csv, checks the original predictions, writes lead-evaluation.csv and refits dist/lead-model.js. Test clips with insufficient stable lead notes fall back to mix predictions. These tests use raga labels only. They cannot establish separation quality or pitch accuracy on the archive because it has no reference stems or frame-level pitch annotations.
+The first command skips waveform rendering while retaining the same pitch estimates. The path and rescoring commands save trajectory features and both ranker inputs. The Python command uses the exact fold assignments from evaluation.csv, checks the original predictions, writes lead-evaluation.csv and refits dist/lead-model.js and dist/phrases.js. Test clips with insufficient stable lead notes fall back to mix predictions. These tests use raga labels only. They cannot establish separation quality or pitch accuracy on the archive because it has no reference stems or frame-level pitch annotations.
 
 On the 575 deduplicated recordings, all had enough lead notes. The existing performer-grouped evaluation returned the following counts. Combined is the default for recordings of at least ten seconds when both tracks are usable. The same evaluation informed that default, so these are development results.
 
 | Source | First choice | First three |
 | --- | ---: | ---: |
 | Original mix | 178/575 (31.0%) | 329/575 (57.2%) |
-| Lead melody | 199/575 (34.6%) | 323/575 (56.2%) |
-| Combined | 213/575 (37.0%) | 348/575 (60.5%) |
-| Parrikar subset, combined | 191/507 (37.7%) | 306/507 (60.4%) |
-| Raga Junglism subset, combined | 22/68 (32.4%) | 42/68 (61.8%) |
+| Lead melody | 205/575 (35.7%) | 325/575 (56.5%) |
+| Combined | 233/575 (40.5%) | 369/575 (64.2%) |
+| Parrikar subset, combined | 207/507 (40.8%) | 326/507 (64.3%) |
+| Raga Junglism subset, combined | 26/68 (38.2%) | 43/68 (63.2%) |
+
+To reproduce the v10 tracker comparison, use a separate cache with the v10 .tracked, .hz, .path, .fit and .lead observations from commit c8f3697. Run the current lead_eval.py on that cache in a separate checkout so its exports stay separate. The without_phrases column is the first choice before adding the Markov scores. The model weights and phrase scores use only training-fold recordings for each evaluation row.
 
 The six-second synthetic regression test combines a sliding tone with vibrato, a two-tone drone and rhythmic noise. The pitch test measures absolute cents error against the known instantaneous fundamental. The waveform gain is ten times the base-10 log of the original squared error divided by the separated squared error, using the known dry melody as reference. The separate pause and sustained-tone tests exercise unvoiced detection.
 
