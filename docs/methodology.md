@@ -85,7 +85,15 @@ flowchart TD
   A --> D["Persistent spectral peaks for tonic evidence"]
   B --> E["Stable mix notes"]
   C --> F["Harmonic candidates plus unvoiced state"]
-  F --> G["Best continuous pitch path"]
+  F --> Q["Continuous pitch path"]
+  Q --> G["Neural octave check"]
+  G --> R["Fractional pitch and temporal movement"]
+  R --> T["Sa estimate"]
+  D --> T
+  R --> U["Combined ranking"]
+  T --> U
+  M --> U
+  N --> U
   G --> H["Lead notes and slides"]
   G --> I["Soft harmonic mask"]
   A --> I
@@ -152,7 +160,15 @@ The mix model blends 70% of the full linear weights with 30% from a fit using on
 
 Each model also learns a pitch distribution per raga. We log-transform the three 12-bin histograms with a 0.003 offset, remove each channel mean and normalize the 36 values together to unit length. For each training excerpt we rotate these vectors to each possible Sa and average them using the softmax of the labelled raga’s tonic scores. We sum aligned vectors by raga and divide by the number of examples plus three to reduce the influence of sparse classes. Each candidate receives four times the dot product with its corresponding template. All templates are learned inside the training fold.
 
-At inference, the app can use either model or average their scores **for the same raga and tonic** before sorting. Each raga’s strongest tonic determines its rank. Combined mode displays the lead notes and is available when both tracks have enough evidence and the clip lasts at least ten seconds. The note-overlap percentage describes scale fit. It is not a probability of correctness.
+At inference the combined mode averages scores for the same raga and tonic, then adds the tonic and movement terms described below. Each raga’s strongest tonic determines its rank. Combined mode displays the lead notes and is available when both tracks have enough evidence and the clip lasts at least ten seconds. The note-overlap percentage describes scale fit. It is not a probability of correctness.
+
+### Tonic and movement model
+
+The [octave detector](../ml/octave.py) is an eight-unit neural classifier trained on 24,000 synthetic harmonic profiles. It checks an existing pitch candidate for evidence that its fundamental lies one octave lower. Correction requires sustained support for at least 100 ms. It runs before harmonic masking. It cannot choose between two simultaneous soloists.
+
+The [trajectory extractor](../dist/trajectory.js) processes voiced pitch every 10 ms, even during short runs excluded from the stable-note list. It distributes fractional pitches between adjacent semitones. Nine histograms capture pitch, steady regions, glides, small reversals, four categories of motion over 300 ms and phrase endings. These are local indicators of ornaments. They do not classify named ornament techniques. Square-root normalization, rotation by each possible Sa and centering produce a 108-value vector. A dot product with a learned, regularized raga template contributes to the ranking.
+
+The [dedicated Sa estimator](../ml/trajectory.py) scores 12 tonic candidates from spectral energy, persistence, bass, continuous pitch and steady regions. Training uses soft tonic estimates from the two rankers conditioned on the labelled raga within each training fold. At inference the Sa model uses audio alone. Its score is added to the joint ranking, leaving alternative tonics available. Manual selection restricts all candidates to one tonic. The app shows both estimates in combined mode. This is weak supervision because the 575 recordings lack verified tonic labels.
 
 ### Optional pair models
 
@@ -165,12 +181,20 @@ Five-fold grouped cross-validation keeps recordings with the same normalized per
 | Input | Correct first | Correct within three |
 | --- | ---: | ---: |
 | Original mix | 178/575 (31.0%) | 329/575 (57.2%) |
-| Lead melody | 196/575 (34.1%) | 319/575 (55.5%) |
-| Combined | 204/575 (35.5%) | 340/575 (59.1%) |
-| Parrikar subset, combined | 180/507 (35.5%) | 297/507 (58.6%) |
-| Raga Junglism subset, combined | 24/68 (35.3%) | 43/68 (63.2%) |
+| Lead melody | 199/575 (34.6%) | 323/575 (56.2%) |
+| Combined | 213/575 (37.0%) | 348/575 (60.5%) |
+| Parrikar subset, combined | 191/507 (37.7%) | 306/507 (60.4%) |
+| Raga Junglism subset, combined | 22/68 (32.4%) | 42/68 (61.8%) |
 
-The previous combined model got 166 first choices and 295 top-three hits on the same 507 Parrikar recordings. We preserved their fold assignments and assigned new performer tags by a deterministic hash. The subset rows are grouped cross-validation results with both sources in training. They do not measure transfer to an entirely new archive. Model choices used these development folds. See [individual predictions](../ml/lead-evaluation.csv).
+Version 9 got 204 first choices and 340 top-three hits overall. On Parrikar the change was 180 to 191 first choices and 297 to 306 top-three hits. On Raga Junglism the change was 24 to 22 first choices and 43 to 42 top-three hits. We preserved their fold assignments and assigned new performer tags by a deterministic hash. The subset rows are grouped cross-validation results with both sources in training. They do not measure transfer to an entirely new archive. Model choices used these development folds. See [individual predictions](../ml/lead-evaluation.csv).
+
+On the same 575 recordings the octave-corrected rankers alone reached 208 first and 337 top-three results. Adding only tonic evidence gave 209 and 347. Adding only movement gave 213 and 341. Combining both gave 213 and 348. These comparisons used the same development folds to select model settings.
+
+### Independent audio check
+
+For [five Saraga excerpts](../ml/saraga-evaluation.csv) outside the training corpus, both the dedicated and joint Sa estimates agreed with the supplied tonic pitch class on all five. Version 9 and the updated version each placed two first and four in the top three. The supplied tonic also gave two first choices. With only five performances by three artists these results cannot establish generalization.
+
+Of 34,398 reference-voiced frames sampled at 10 ms, the new tracker agreed within 50 cents on 15,991 (46.5%), down from 16,250 (47.2%). Rounded pitch-class agreement relative to the supplied tonic was unchanged at 23,192 (67.4%). Unvoiced predictions count as misses. The reference pitch and tonic are automated estimates, so these are agreement figures. The synthetic weak-fundamental stress test improved from 0 to 2,256 of 2,400 frames within 50 cents. The competing-melody test stayed at 1,763. We used the weak-fundamental fixture in development.
 
 With the correct pair supplied in advance, the pair models got 28 of 35 Des or Tilak Kamod examples and 24 of 30 Bhupali or Deshkar examples right. These are easier tasks than searching all 70 ragas. See [pair predictions](../ml/pair-evaluation.csv).
 

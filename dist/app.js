@@ -54,7 +54,7 @@ function guide(lib){
    <p>Phrase cues<br>${phrases.split(' ').map(spell).join(' · ')}</p>
    <p>${m.labels[n]} training excerpts${m.labels[n]<5?' · Limited data':''} ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
   `<h2>How it works</h2>
-   <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara follows a continuous pitch path every 10 ms, downweights persistent tones, and separates harmonics near that path. The accompaniment is the remaining signal. Combined mode averages the lead and original rankings at each tonic. Its swaras and phrase matches describe the lead. Choose Original mix for the earlier 30 ms pitch detector. Listening and raga analysis have separate controls.</p>
+   <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara follows a continuous pitch path every 10 ms, downweights persistent tones, and separates harmonics near that path. The accompaniment is the remaining signal. Combined mode scores each possible Sa using spectral and melodic evidence, then adds learned movement patterns from the continuous pitch track to the average of the lead and original scores. Its swaras and phrase matches describe the lead. Choose Original mix for the earlier 30 ms pitch detector. Listening and raga analysis have separate controls.</p>
    <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It compares each passage with learned pitch distributions for each raga and weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
    <p>For closely related ragas, the separate comparison shows the general ranking alongside a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. The contour also contributes to the final choice for Bhupali and Deshkar.</p>
    <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>. George Howlett’s <a target="_blank" rel="noopener" href="https://ragajunglism.org/ragas/masterlist/">Raga Junglism</a> contributes ${leadModel.sources['ragajunglism.org'].count} excerpts and additional pakad and chalan patterns. The <a href="https://www.scribd.com/doc/232967240/Rag" target="_blank" rel="noopener">Rag table</a> contributes selected phrase cues.</p>
@@ -95,9 +95,11 @@ function currentRanking(tonic){
  const lead=recognize(notes,tonic,leadModel)
  if(mode==='melody')return lead
  // Combine evidence for the same raga AND the same tonic.
- const mix=new Map(recognize(recording.mix,tonic).map(r=>[r.name+'|'+r.sa,r.logit]))
- for(const r of lead)r.logit=(r.logit+mix.get(r.name+'|'+r.sa))/2
- return lead.sort((a,b)=>b.logit-a.logit)
+ if(!recording.path){
+  recording.path=trajectory(recording.hz,recording.mix.spectrum)
+  recording.evidence=pathEvidence(recording.path,leadModel)
+ }
+ return blendCandidates(lead,recognize(recording.mix,tonic),recording.evidence)
 }
 function show(){
  const previous=$('pair')?.value
@@ -105,6 +107,14 @@ function show(){
  const others=[...new Set(ranked.map(r=>r.name))].slice(1,3)
  $('sa').options[0].text='Auto'+($('sa').value==-1?' · '+western[best.sa]:'')
  $('report').innerHTML='<small>'+(best.fit<.8||best.logit-ranked[1].logit<1?'Uncertain match':'Closest match')+'</small><h2>Raga '+best.name+'</h2><p>'+Math.round(best.fit*100)+'% of weighted '+($('analysis').value==='mix'?'mix':'lead')+' notes fit this scale. '+(best.hits.length?'Matched phrases include '+best.hits.map(spell).join(', ')+'.':'No signature phrase detected.')+'<br>Other possible ragas include '+others.join(' and ')+'.</p><div id="compare"><label for="pair"><b>Compare melodic contours</b></label><select id="pair"><option value="-1">Choose a raga pair</option><option value="0">Des / Tilak Kamod</option><option value="1">Bhupali / Deshkar</option></select><div id="comparison" aria-live="polite"></div></div><b>Detected swaras</b><p>'+spell(best.seq.slice(0,42))+(notes.length>42?' …':'')+'</p><details><summary>All '+notes.length+' notes and frequencies</summary><table><tr><th>Time</th><th>Swara</th><th>Pitch</th><th>Hz</th></tr>'+notes.map((n,i)=>'<tr><td>'+n.t.toFixed(2)+'s</td><td>'+spell(best.seq[i])+'</td><td>'+western[n.p%12]+(Math.floor(n.p/12)-1)+'</td><td>'+n.hz.toFixed(1)+'</td></tr>').join('')+'</table></details><small>'+(notes.seconds<10?'Short clip · Using phrase and scale rules':'Learned ranking · First 2 minutes maximum')+'</small>'
+ if($('analysis').value==='both'&&recording.path){
+  const {counts,voiced}=recording.path
+  const pc=recording.evidence.estimate
+  const desc=+$('sa').value<0?'Joint estimate':'Manual selection'
+  const duration=counts.map(n=>(n/100).toFixed(1))
+  const explanation='<details><summary>Sa and melodic movement</summary><p>Audio-only Sa estimate · '+western[pc]+'<br>'+desc+' · '+western[best.sa]+'</p><p>Tracked melody · '+(voiced/100).toFixed(1)+' s<br>Steady pitch · '+duration[0]+' s<br>Glides · '+duration[1]+' s<br>Small reversals · '+duration[2]+' s</p><small>Durations count overlapping 200 ms windows at 10 ms steps. Glides and reversals are clues to meend and andolan. If you know Sa, select it above.</small></details>'
+  $('report').insertAdjacentHTML('beforeend',explanation)
+ }
  if(notes.seconds<10){
   $('compare').textContent='For contour comparisons, choose at least 10 seconds of audio.'
  }else{

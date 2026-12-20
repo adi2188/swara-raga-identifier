@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const separate=Function(require('fs').readFileSync('dist/melody.js','utf8')+';return separateMelody')()
+const separate=Function(require('fs').readFileSync('dist/octave.js','utf8')+'\n'+require('fs').readFileSync('dist/melody.js','utf8')+';return separateMelody')()
 const n=16000*6,x=new Float32Array(n),voice=x.slice()
 const tone=t=>220*2**((5*Math.sin(t*2)+.6*Math.sin(2*Math.PI*5*t))/12)
 let phi=0,seed=1

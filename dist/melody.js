@@ -106,6 +106,37 @@ function separateMelody(x,progress=()=>{},render=true){
  let at=0
  if(count)path.at(-1).forEach((p,i,r)=>{if(p.cost>r[at].cost)at=i})
  for(let t=count-1;t>=0;t--){const p=path[t][at];hz[t]=p.hz;at=p.back}
+ // Infer an omitted fundamental only with persistent 3:2 support.
+ if(typeof octaveNet!=='undefined'){
+  const [w,b,v,bias]=octaveNet,features=new Float64Array(8)
+  let run=0
+  for(let t=0;t<=count;t++){
+   let repair=false
+   if(hz[t]>=175&&hz[t]<900){
+    forward(t)
+    const f=hz[t]/bin
+    for(let j=0;j<8;j++){
+     const k=Math.round(f*(j+1)/2)
+     features[j]=Math.hypot(re[k],im[k])
+    }
+    const ref=features[1]
+    if(ref>0&&features[2]>.3*ref&&features[0]<.23*ref){
+     let logit=bias[0]
+     for(let j=0;j<8;j++){
+      let h=b[j]
+      for(let k=0;k<8;k++)h+=w[8*j+k]*features[k]/ref
+      logit+=v[j]*Math.max(0,h)
+     }
+     repair=logit>3
+    }
+   }
+   if(repair)run++
+   else{
+    if(run>=10)for(let j=t-run;j<t;j++)hz[j]*=.5
+    run=0
+   }
+  }
+ }
  if(!render)return {hz}
  // Soft harmonic masks preserve measured phase. Complement is the residual.
  const lead=new Float32Array(x.length),norm=lead.slice()

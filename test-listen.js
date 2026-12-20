@@ -6,7 +6,7 @@ const urls=new Map(),states=new Map()
 const context2d=Object.fromEntries(['scale','fillText','fillRect','beginPath','moveTo','lineTo','stroke'].map(k=>[k,()=>{}]))
 function element(){
  return {
-  options:[{},{},{}],children:[],paused:true,currentTime:0,playbackRate:1,value:'',innerHTML:'',
+  options:[{},{},{}],children:[],paused:true,currentTime:0,playbackRate:1,value:'',insertAdjacentHTML(_,html){this.innerHTML+=html},innerHTML:'',
   add(){},append(v){this.children.push(v)},setAttribute(){},querySelector(){return {}},
   getContext(){return context2d},replaceChildren(){states.delete('pair')},
   pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()},
@@ -44,7 +44,7 @@ const ctx=vm.createContext({
  document,Option:function(){},window:{addEventListener(){}},Worker,OfflineAudioContext,Blob,
  setTimeout,console,URL:{createObjectURL(b){const id='blob:'+serial++;urls.set(id,b);return id},revokeObjectURL(id){urls.delete(id)}}
 })
-for(const file of ['features','model','engine','contour','lead-model','melody','app','listen'])vm.runInContext(script(file+'.js'),ctx)
+for(const file of ['features','model','engine','contour','lead-model','trajectory','octave','melody','app','listen'])vm.runInContext(script(file+'.js'),ctx)
 const get=k=>states.get(k)
 ;(async()=>{
  input=ctx.sample([-1,2,4,6,7,9,11,12,11,9,7,6,4,2,0],261.63)
@@ -74,6 +74,12 @@ const get=k=>states.get(k)
  for(const mode of ['melody','both','mix']){
   get('analysis').value=mode;get('analysis').onchange()
   console.log(mode,get('report').innerHTML.match(/<h2>(.*?)<\/h2>/)[1])
+  if(mode==='both'){
+   assert.match(get('report').innerHTML,/Sa and melodic movement/)
+   const manual=ctx.currentRanking(2)
+   assert.equal(manual.length,70)
+   assert(manual.every(r=>r.sa===2&&Number.isFinite(r.logit)))
+  }
   if(mode==='melody')assert.match(get('report').innerHTML,/Raga Tilak Kamod/)
  }
  get('reset').onclick()

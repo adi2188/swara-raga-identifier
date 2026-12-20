@@ -26,6 +26,6 @@ Open [localhost:3000](http://localhost:3000) and try **Tilak Kamod with drone an
 
 ## Interpreting results
 
-In five-fold testing grouped by performer tags, combined scoring placed the labelled raga first on **204 of 575** excerpts and in the top three on **340 of 575**. Treat the suggestions as a listening aid. The displayed note-overlap percentage measures how much of the detected melody fits a scale. Several ragas can share that scale.
+In five-fold testing grouped by performer tags, combined scoring placed the labelled raga first on **213 of 575** excerpts and in the top three on **348 of 575**. Treat the suggestions as a listening aid. The displayed note-overlap percentage measures how much of the detected melody fits a scale. Several ragas can share that scale.
 
 For a closer look, see [how evaluation works](docs/methodology.md#evaluation), [individual predictions](ml/lead-evaluation.csv) and [the two-raga comparisons](ml/pair-evaluation.csv).
