@@ -8,6 +8,7 @@ Swara suggests Hindustani classical ragas from a recording. It estimates **Sa** 
 
 Swara owes its training data and much of its musical vocabulary to **Rajan P. Parrikar** and the [Rajan Parrikar Music Archive](https://www.parrikar.org/). We thank him for preserving these performances, placing them in context and explaining what to listen for. We also acknowledge the vocalists, instrumentalists, accompanists, composers, teachers and collectors whose work the archive documents.
 
+- **Raga outlines.** The [reference notes](docs/sources.md#raga-outlines) credit Sharda, the Scribd compilation, George Howlett’s Raga Junglism and RAGATABLE and explain differences between variants.
 - **Recordings.** The [Vijaya Parrikar Library of Indian Classical Music](https://www.parrikar.org/vpl/) and its [catalogue](https://www.parrikar.org/vpl/catalogue/) supplied 120 of the 507 retained excerpts. Another 387 came from listening examples linked in the archive’s [Vault essays](https://www.parrikar.org/vault/). The [recording manifest](ml/evaluation.csv) links each excerpt to its source page and audio file.
 - **Musical analysis.** We translated selected discussions of *chalan* (characteristic movement), *nyasa* (resting notes) and melodic phrases into simplified rules. Two central references are Rajan P. Parrikar’s [*Des: Tunes from the Countryside*](https://www.parrikar.org/hindustani/des/) (2001) and [*Short Takes: Bhoopali and Deshkar*](https://www.parrikar.org/hindustani/bhoopali/) (2002). See the [full essay bibliography](docs/sources.md) for individual credits, dates and links.
 
@@ -25,6 +26,6 @@ Open [localhost:3000](http://localhost:3000) and try **Tilak Kamod with drone an
 
 ## Interpreting results
 
-In five-fold testing grouped by performer tags, combined scoring placed the labelled raga first on **149 of 507** excerpts and in the top three on **281 of 507**. Treat the suggestions as a listening aid. The displayed note-overlap percentage measures how much of the detected melody fits a scale. Several ragas can share that scale.
+In five-fold testing grouped by performer tags, combined scoring placed the labelled raga first on **166 of 507** excerpts and in the top three on **295 of 507**. Treat the suggestions as a listening aid. The displayed note-overlap percentage measures how much of the detected melody fits a scale. Several ragas can share that scale.
 
 For a closer look, see [how evaluation works](docs/methodology.md#evaluation), [individual predictions](ml/lead-evaluation.csv) and [the two-raga comparisons](ml/pair-evaluation.csv).

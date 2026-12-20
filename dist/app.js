@@ -19,21 +19,37 @@ $('wave').innerHTML=bars(35,60,0)
 western.forEach((w,i)=>$('sa').add(new Option(w,i)))
 const spell=s=>[...s].map(c=>names[keys.indexOf(c)]).join(' ')
 const variants={'Bibhas':'Marwa variant','Bilawal':'Shuddha Bilawal','Bhupali':'Bhoopali · Bhoop','Bageshri':'Bageshree','Puriya':'Pooriya','Brindavani Sarang':'Vrindavani Sarang','Des':'Desh','Rageshri':'Rageshree','Hansadhwani':'Hamsadhwani','Pilu':'Piloo','Miyan Malhar':'Miyan ki Malhar','Bhinnashadja':'Bhinn Shadja','Darbari Kanada':'Darbari','Jaunpuri':'Jonpuri','Yaman':'Kalyan'}
+function spellPath(path){
+ return path.match(/[.^]?[a-zA-Z]/g).map(token=>spell(token.slice(-1))+
+  (token.startsWith('.')?'↓':token.startsWith('^')?'↑':'')).join(' ')
+}
+const pathNotes={
+ Bibhas:'This profile follows Marwa Bibhas with Dha. The linked Bhairav form uses komal dha.',
+ Bageshri:'Pa is a passing touch here. A simpler descent goes directly from Ma to ga.',
+ Bihag:'Ma♯ colours the descending turn. Some outlines show only Ma.',
+ Deshkar:'The descent expands the simpler upper Sa–Dha–Pa–Ga–Re–Sa with a return to Dha.',
+ 'Tilak Kamod':'The opening pickup is optional. Sharda also gives Ma Pa Dha Ma Pa Sa↑ at the top.',
+ Yaman:'This ascent starts on lower Ni and skips Pa. Fuller forms include Pa.',
+ Bilawal:'This is the full Shuddha Bilawal scale. See Alhaiya Bilawal for the ni turn.'
+}
 function guide(lib){
  const m=model.metrics
  $('content').innerHTML=lib?
-  `<h2>Raga library</h2><p>${library.length} ragas. Lowercase notes are komal. Ma♯ is tivra. Counts show the number of training excerpts for each raga.</p>
+  `<h2>Raga library</h2><p>${library.length} ragas. These are examples of movement. Traditions vary. ↓ marks the lower octave and ↑ the upper octave. Lowercase notes are komal. Ma♯ is tivra. Counts show the number of training excerpts for each raga.</p>
+   <p><a href="https://github.com/adi2188/swara-raga-identifier/blob/main/docs/sources.md#raga-outlines" target="_blank" rel="noopener">Sources and notation</a></p>
    <input id="search" type="search" placeholder="Find a raga" aria-label="Find a raga">
    <p id="matches" role="status"></p>`+
-  [...library].sort(([a],[b])=>a.localeCompare(b)).map(([n,u,d,phrases,,article])=>`<details data-name="${n} ${variants[n]||''}"><summary>${n} <small>· ${m.labels[n]}</small></summary>
+  [...profiles].sort(([a],[b])=>a.localeCompare(b)).map(([n,u,d,phrases,,article,slug])=>`<details data-name="${n} ${variants[n]||''}"><summary>${n} <small>· ${m.labels[n]}</small></summary>
    ${variants[n]?'<p>'+variants[n]+'</p>':''}
-   <p>Ascent · ${spell(u)}<br>Descent · ${spell(d)}</p>
+   <p>Aroh · Ascent · ${spellPath(u)}<br>Avroh · Descent · ${spellPath(d)}</p>
+   ${pathNotes[n]?'<p>'+pathNotes[n]+'</p>':''}
+   <a href="https://ragajunglism.org/ragas/${slug}/" target="_blank" rel="noopener">Compare with Raga Junglism</a>
    <p>Phrase cues<br>${phrases.split(' ').map(spell).join(' · ')}</p>
    <p>${m.labels[n]} training excerpts${m.labels[n]<5?' · Limited data':''} ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
   `<h2>How it works</h2>
    <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Swara follows a continuous pitch path every 10 ms, downweights persistent tones, and separates harmonics near that path. The accompaniment is the remaining signal. Combined mode averages the lead and original rankings at each tonic. Its swaras and phrase matches describe the lead. Choose Original mix for the earlier 30 ms pitch detector. Listening and raga analysis have separate controls.</p>
-   <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
-   <p>For closely related ragas, the separate comparison combines the general ranking with a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. It always chooses within the selected pair.</p>
+   <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It compares each passage with learned pitch distributions for each raga and weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
+   <p>For closely related ragas, the separate comparison shows the general ranking alongside a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. The contour also contributes to the final choice for Bhupali and Deshkar.</p>
    <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>.</p>
    <p>In five-fold testing of the original mix detector grouped by performer tags, the correct raga ranked first for ${m.top1} of ${m.count} excerpts and in the top three for ${m.top3}. The lead model ranked the right raga first on ${leadModel.top1[1]} excerpts and the combined model on ${leadModel.top1[2]}. These results may differ on new performances. Shared scales, accompaniment and ragas outside the library can lead to incorrect matches.</p>`
  if(lib){
@@ -62,14 +78,14 @@ function showPair(ranked){
  const contourChoice=pair.names[Number(delta>0)]
  $('comparison').innerHTML=`
  <h2>${Math.abs(decision)<1?'Close call · ':''}${winner.name}</h2>
- <p>Within this pair, the combined model favors ${winner.name}. The contour alone favors ${contourChoice} with Sa at ${western[sa]}.</p>
+ <p>Within this pair, the ${stats.strength?'combined model':'general ranking'} favors ${winner.name}. The contour alone favors ${contourChoice} with Sa at ${western[sa]}.</p>
  <details><summary>What to listen for</summary><p>${pair.cues.join(' ')}</p></details>
  <small>Forced choice between these two ragas. In held-out tests using original mix notes, the pair model got ${stats.combined} of ${stats.total} right. The contour alone got ${stats.contour} right. The general model chose correctly ${stats.base} times when restricted to this pair.</small>`
 }
 function currentRanking(tonic){
  const mode=$('analysis').value
  if(mode!=='both'&&mode!=='melody')return recognize(notes,tonic)
- const lead=recognize(notes,tonic,leadModel.weights)
+ const lead=recognize(notes,tonic,leadModel)
  if(mode==='melody')return lead
  // Combine evidence for the same raga AND the same tonic.
  const mix=new Map(recognize(recording.mix,tonic).map(r=>[r.name+'|'+r.sa,r.logit]))

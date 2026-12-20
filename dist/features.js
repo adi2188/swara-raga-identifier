@@ -69,16 +69,38 @@ function features(notes,r){
  }
  result.push(rest/(long+3)-rests.length/12,links/(valid+5),paths/(valid+5),
   landing/(glides+5),turns/(valid+5),Math.min(3,r.hits.length))
+ // Measure contrast without letting a single loud drone dominate the fit.
+ for(const h of notes.spectrum){
+  const log=h.map(v=>Math.log(.003+v))
+  const mean=log.reduce((a,b)=>a+b)/12
+  const contrast=set=>[...set].reduce((a,k)=>a+log[pc(k)]-mean,0)/set.size
+  const core=new Set([...scale].filter(k=>up.includes(k)&&down.includes(k)))
+  result.push(contrast(scale),contrast(core),contrast(new Set(rests)),
+   log[sa]-mean,Math.min(h[sa],h[pc(scale.has('P')?'P':'m')]))
+ }
  return result
 }
 
-function recognize(notes,tonic=-1,weights=model.weights){
+// Same channel order, normalization and rotation as ml/train.py chroma().
+function alignedChroma(spectrum){
+ const channels=spectrum.map(h=>{
+  const log=h.map(v=>Math.log(.003+v))
+  const mean=log.reduce((a,b)=>a+b)/12
+  return log.map(v=>v-mean)
+ })
+ const norm=Math.max(1e-10,Math.hypot(...channels.flat()))
+ return Array.from({length:12},(_,sa)=>channels.flatMap(h=>
+  h.slice(sa).concat(h.slice(0,sa)).map(v=>v/norm)))
+}
+function recognize(notes,tonic=-1,trained=model){
  const candidates=rank(notes,tonic)
  // Below the minimum training duration spectral persistence is unreliable.
  if(notes.seconds<10){for(const r of candidates)r.logit=25*r.score;return candidates}
+ const chroma=alignedChroma(notes.spectrum)
  for(const r of candidates){
   const vector=features(notes,r)
-  r.logit=vector.reduce((sum,x,i)=>sum+x*weights[i],0)
+  r.logit=vector.reduce((sum,x,i)=>sum+x*trained.weights[i],0)
+  r.logit+=trained.centers[r.name].reduce((sum,x,i)=>sum+x*chroma[r.sa][i],0)
  }
  return candidates.sort((a,b)=>b.logit-a.logit)
 }

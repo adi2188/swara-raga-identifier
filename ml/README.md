@@ -23,16 +23,16 @@ The model reports five-fold out-of-fold results. Grouping uses performer tags fr
 
 The [Des essay](https://www.parrikar.org/hindustani/des/) describes the return to lower Ni in Tilak Kamod and the importance of Re in Des. The [Bhoopali essay](https://www.parrikar.org/hindustani/bhoopali/) contrasts emphasis on Ga and Re with Deshkar's Dha–Ga coupling and descending approach to Pa. The cues in dist/contour.js encode these distinctions through directed transitions, holding times, turns and slide indicators. Intervals retain their sign across octave boundaries. Gaps over 350 ms and jumps above nine semitones break the contour. This approximates movement between stable pitches and misses some fast ornaments.
 
-Each pair has a separate class-balanced logistic regression. For each outer fold, the general model estimates Sa under the pair restriction. Training-fold means and scales are absorbed into the exported weights. The combined decision adds twice the contour logit to the difference of general scores. This is a ranking heuristic. It does not estimate calibrated probabilities. The main result remains separate.
+Each pair has a separate class-balanced logistic regression. For each outer fold, the general model estimates Sa under the pair restriction. Training-fold means and scales are absorbed into the exported weights. For Des and Tilak Kamod we display the contour separately and use the general decision. For Bhupali and Deshkar the combined decision adds half the contour logit to the difference of general scores. This is a ranking heuristic. It does not estimate calibrated probabilities. The main result remains separate.
 
 The comparison rows use the same five grouped folds as the general evaluation. Each row assumes the correct pair is already known.
 
 | Pair | General restricted to pair | Contour only | Combined |
 | --- | ---: | ---: | ---: |
-| Des / Tilak Kamod | 26/33 | 23/33 | 26/33 |
-| Bhupali / Deshkar | 21/28 | 22/28 | 22/28 |
+| Des / Tilak Kamod | 26/33 | 24/33 | 26/33 |
+| Bhupali / Deshkar | 22/28 | 21/28 | 23/28 |
 
-See pair-evaluation.csv for individual predictions. Full-library top-one accuracy was 148/507, with 263/507 in the first three. The prior dataset and candidate set differed, so past accuracy figures are not a controlled comparison. Run node ml/verify.js corpus/*.pcm to check browser feature parity.
+See pair-evaluation.csv for individual predictions. Full-library top-one accuracy was 154/507, with 287/507 in the first three. The latest profile revision reused the same folds and recordings. These development results informed the feature and pair weighting choices. Run node ml/verify.js corpus/*.pcm to check browser feature parity.
 
 ## Continuous pitch and lead separation
 
@@ -57,8 +57,12 @@ On the 507 deduplicated recordings, all had enough lead notes. The existing perf
 
 | Source | First choice | First three |
 | --- | ---: | ---: |
-| Original mix | 148 | 263 |
-| Lead | 141 | 256 |
-| Combined | 149 | 281 |
+| Original mix | 154 | 287 |
+| Lead | 169 | 283 |
+| Combined | 166 | 295 |
 
 The six-second synthetic regression test combines a sliding tone with vibrato, a two-tone drone and rhythmic noise. The pitch test measures absolute cents error against the known instantaneous fundamental. The waveform gain is ten times the base-10 log of the original squared error divided by the separated squared error, using the known dry melody as reference. The separate pause and sustained-tone tests exercise unvoiced detection.
+
+## Re-evaluating outline changes
+
+For repeated experiments with unchanged recordings and pitch extractors, run `node ml/cache-track.js corpus/*.pcm` after the mix export, then `node ml/rescore.js corpus/*.pcm` after each profile change. This reuses saved notes and spectra for both tracks. Run both training scripts again. Regenerate all observations and curves whenever the audio or pitch extractors change. [Methodology](../docs/methodology.md) describes the 43 features and fold-specific pitch distributions.

@@ -48,3 +48,14 @@ All titles below link to the [archive’s essay collection](https://www.parrikar
 | [Shankara - Lord of Ragas](https://www.parrikar.org/hindustani/shankara/) | June 25, 2001 | 0 |
 | [Raga Shree: Close Encounters](https://www.parrikar.org/hindustani/shree/) | January 22, 2001 | 0 |
 | [The Empire of Todi](https://www.parrikar.org/hindustani/todi/) | June 26, 2000 | 9 |
+
+## Raga outlines
+
+Swara uses representative aroh and avroh. A vakra movement changes direction within an ascent or descent. A compact scale can omit passing swaras that appear in a longer phrase. Follow the link in each library entry to compare the chosen outline with another account.
+
+- [Sharda’s Raga Taal table](https://www.sharda.org/raga-taal/) helped check octave dots, returns and omissions. For instance, Bhimpalasi begins on lower komal Ni and passes through Sa before komal Ga. Des returns from Re through Ga before Sa.
+- [Aroh Avroh of Various Raags on Scribd](https://www.scribd.com/doc/232967240/Rag) provided a second transcription check, including Bhimpalasi and Bhupali. Its entries closely resemble Sharda’s, so agreement carries limited independent weight.
+- George Howlett’s [Raga Junglism masterlist](https://ragajunglism.org/ragas/masterlist/) links to individual descriptions. Examples include [Deshkar](https://ragajunglism.org/ragas/deshkar/) with a return to Dha, [Bihag](https://ragajunglism.org/ragas/bihag/) with a touch of tivra Ma and [Tilak Kamod](https://ragajunglism.org/ragas/tilak-kamod/) with a lower Pa–Ni pickup. Sharda gives a different upper turn in Tilak Kamod. Swara shows both readings in the guide.
+- The [RAGATABLE spreadsheet](https://docs.google.com/spreadsheets/d/1ATukf6A9hVC02K69vG7EhtIiRr62-FiGi-gfWIazGuA/edit#gid=313749230) supplied swara sets for comparison. An inventory alone cannot establish direction, octave or a characteristic turn. For example, Bhupali and Deshkar share a set.
+
+The archive label determines which variant to model. For Bibhas, Swara retains the Marwa form with shuddha Dha. [The common Bhairav form](https://ragajunglism.org/ragas/bibhas/) uses komal Dha. These references inform the musical profiles only. All training audio still comes from the Parrikar archive.

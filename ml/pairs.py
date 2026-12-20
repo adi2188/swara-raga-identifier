@@ -12,33 +12,35 @@ def train_pair(z,target):
     scale=z.std(axis=0).clip(.08)
     clf=LogisticRegression(C=.08,class_weight='balanced').fit((z-avg)/scale,target)
     w=clf.coef_[0]/scale
-    return dict(weights=w.tolist(),bias=float(clf.intercept_[0]-avg@w),strength=2.)
+    return dict(weights=w.tolist(),bias=float(clf.intercept_[0]-avg@w))
 
-def infer(Z,scores,y,labels,tr,te):
+def infer(Z,scores,y,labels,tr,te,strength):
     # Order axes by pair member then tonic. Search both ragas for one common Sa.
     selected=scores[:,labels,:]
     sa=selected.max(axis=1).argmax(axis=1)
     z=Z[np.arange(len(y)),sa]
     ids=tr[np.isin(y[tr],labels)]
     params=train_pair(z[ids],y[ids]==labels[1])
+    # Des vs Tilak Kamod lost accuracy when the contour vote overrode the general score.
+    params["strength"]=strength
     delta=z[te]@params['weights']+params['bias']
     base=np.diff(selected[te].max(axis=2),axis=1).ravel()
     return params,base,delta,base+params['strength']*delta
 
-def evaluate_pairs(root,records,names,X,y,folds,weights):
+def evaluate_pairs(root,records,names,X,y,folds,scores):
     ids=np.arange(len(y))
     curves=np.array([json.loads((root/(hashlib.sha256(r[2].encode()).hexdigest()[:14]+'.pcm.notes.curves')).read_text()) for r in records],dtype=object)
-    scores=X@weights
     output=[]
     audit=[]
     for k,pair in enumerate(PAIRS):
+        strength=0. if pair[0]=="Des" else .5
         labels=np.array([names.index(r) for r in pair])
         Z=np.array(curves[:,k].tolist(),dtype=float)
-        params,*_=infer(Z,scores,y,labels,ids,ids)
+        params,*_=infer(Z,scores,y,labels,ids,ids,strength)
         correct=np.zeros(3,int)
         total=0
         for tr,te,s in folds:
-            _,base,delta,decision=infer(Z,s,y,labels,tr,te)
+            _,base,delta,decision=infer(Z,s,y,labels,tr,te,strength)
             for i,a,b,c in zip(te,base,delta,decision):
                 if y[i] not in labels:continue
                 choices=labels[(np.array([a,b,c])>0).astype(int)]

@@ -51,18 +51,40 @@ def fit(x,y):
     assert opt.success,opt.message
     return opt.x/scale
 
+def learn(x,y,lead=False):
+    # Lead separation makes log contrasts more robust to accompaniment.
+    w=fit(x,y)
+    if not lead:w=.7*w+.3*np.pad(fit(x[...,:28],y),(0,x.shape[-1]-28))
+    # Soft alignment to Sa using only the training partition.
+    from scipy.special import softmax
+    prob=softmax(x[np.arange(len(y)),y]@w,axis=1)
+    aligned=(chroma(x)*prob[:,:,None]).sum(axis=1)
+    membership=np.eye(x.shape[1])[y]
+    centers=membership.T@aligned/(membership.sum(axis=0)[:,None]+3)
+    return w,4*centers
+
+def chroma(x):
+    hist=np.log(x[:,0,:,[4,10,16]].transpose(1,0,2)+.003)
+    hist-=hist.mean(axis=2,keepdims=True)
+    hist/=np.linalg.norm(hist,axis=(1,2),keepdims=True).clip(1e-10)
+    return np.stack([np.roll(hist,-j,axis=2).reshape(len(x),-1) for j in range(12)],1)
+
+def score(x,w,centers):
+    return x@w+(chroma(x)@centers.T).transpose(0,2,1)
+
 def evaluate(records,names,X,y):
     predictions=np.empty(y.shape,int)
     orders=[]
     folds=[]
     for r in records:r.append(None)
     for fold,(tr,te) in enumerate(GroupKFold(5).split(X,y,[r[4] for r in records])):
-        w=fit(X[tr],y[tr])
-        folds.append((tr,te,X@w))
+        params=learn(X[tr],y[tr])
+        scores=score(X,*params)
+        folds.append((tr,te,scores))
         for i in te:
             records[i][-1]=fold
-            predictions[i]=np.argmax((X[i]@w).max(axis=1))
-            orders.append((i,np.argsort(-(X[i]@w).max(axis=1))))
+            predictions[i]=np.argmax(scores[i].max(axis=1))
+            orders.append((i,np.argsort(-scores[i].max(axis=1))))
     baseline=X[:,:,:,0].max(axis=2).argmax(axis=1)
     metrics=dict(count=len(y),catalogue=sum('/vpl/' in r[3] for r in records),
                  hours=round(sum(r[5] for r in records)/3600,2),
@@ -86,7 +108,8 @@ def evaluate(records,names,X,y):
 if __name__=='__main__':
     records,names,X,y=read(Path(sys.argv[1]))
     metrics,folds=evaluate(records,names,X,y)
-    weights=fit(X,y)
-    model=dict(pairs=evaluate_pairs(Path(sys.argv[1]),records,names,X,y,folds,weights),
+    weights,centers=learn(X,y)
+    model=dict(pairs=evaluate_pairs(Path(sys.argv[1]),records,names,X,y,folds,score(X,weights,centers)),
+               centers=dict(zip(names,centers.tolist())),
                weights=weights.tolist(),metrics=metrics)
     Path('dist/model.js').write_text('const model='+json.dumps(model,indent=2)+'\n')

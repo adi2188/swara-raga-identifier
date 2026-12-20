@@ -2,7 +2,7 @@
 import csv,hashlib,json,sys
 from pathlib import Path
 import numpy as np
-from train import fit
+from train import learn,score
 
 root=Path(sys.argv[1])
 records=list(csv.DictReader(open('ml/evaluation.csv')))
@@ -12,9 +12,9 @@ folds=np.array([int(r['fold']) for r in records])
 def load(row,kind):
     key=hashlib.sha256(row['url'].encode()).hexdigest()[:14]
     rows=sorted(json.loads((root/(key+'.pcm.'+kind)).read_text()))
-    if not rows:return np.zeros((len(names),12,28))
+    if not rows:return np.zeros((len(names),12,43))
     assert [r[0] for r in rows[::12]]==names
-    return np.asarray([r[2] for r in rows]).reshape(len(names),12,28)
+    return np.asarray([r[2] for r in rows]).reshape(len(names),12,43)
 mix=np.stack([load(r,'fit') for r in records])
 lead=np.stack([load(r,'lead') for r in records])
 valid=lead.any(axis=(1,2,3))
@@ -23,9 +23,9 @@ results=np.zeros((len(records),3,len(names)))
 for fold in range(5):
     test=folds==fold
     train=~test
-    original=mix[test]@fit(mix[train],labels[train])
+    original=score(mix[test],*learn(mix[train],labels[train]))
     use=train&valid
-    melody=lead[test]@fit(lead[use],labels[use])
+    melody=score(lead[test],*learn(lead[use],labels[use],True))
     results[test,0]=original.max(axis=2)
     results[test,1]=melody.max(axis=2)
     results[test,2]=((original+melody)*.5).max(axis=2)
@@ -41,5 +41,7 @@ with open('ml/lead-evaluation.csv','w') as f:
     writer.writerow(['url','label','fold','lead_available','mix','lead','blend'])
     for row,ok,pred in zip(records,valid,orders[:,:,0]):
         writer.writerow([row['url'],row['label'],row['fold'],ok,*[names[i] for i in pred]])
-report['weights']=fit(lead[valid],labels[valid]).tolist()
+weights,centers=learn(lead[valid],labels[valid],True)
+report['weights']=weights.tolist()
+report['centers']=dict(zip(names,centers.tolist()))
 Path('dist/lead-model.js').write_text('const leadModel='+json.dumps(report,indent=2)+'\n')

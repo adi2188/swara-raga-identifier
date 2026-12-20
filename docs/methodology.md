@@ -44,6 +44,8 @@ The static application lives in [dist](../dist/). Python fits the models offline
 
 The essays informed the choice of features through manual reading. No text model ingests the prose. Each [profile](../dist/engine.js) contains a name, simplified ascending and descending movements, phrase cues, and where available resting notes and an essay link. These are deliberately compact approximations. Artists and schools can differ in how they render a raga.
 
+The [outline references](sources.md#raga-outlines) informed a second review. In the library, ↓ indicates a lower octave and ↑ an upper octave. In the source these are prefixes `.` and `^`. Scoring strips the prefixes.
+
 Swara uses the following internal notation in semitone order relative to Sa.
 
 | Semitones | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
@@ -117,13 +119,16 @@ The pitch trace captures finer motion than the stable-note representation. A sin
 
 A frequency of 440 Hz maps to MIDI pitch 69. For any positive frequency `f`, Swara computes `69 + 12 × log₂(f / 440)`. A circular mean of fractional semitone positions estimates the recording’s tuning offset. After subtracting that offset and rounding, Swara tries all twelve pitch classes as Sa unless the listener supplies one. This produces up to **840 raga and tonic combinations**.
 
-[features.js](../dist/features.js) builds 28 numbers per combination.
+[features.js](../dist/features.js) builds 43 numbers per combination.
 
 | Features | Count | Evidence |
 | --- | ---: | --- |
 | Profile match | 4 | Rule score, scale fit adjusted for scale size, directional steps and coverage |
 | Spectral summaries | 18 | Six measures each for peak energy, persistence and bass energy, including Sa, Pa, Ma and energy outside the scale |
 | Movement and duration | 6 | Resting notes, phrase pairs and triples, slide destinations, returns and phrase hits |
+| Spectral contrast | 15 | Five measures per channel covering the scale, shared ascent and descent notes, resting notes, Sa and drone support |
+
+A step can occur in either outline in its written order because both can contain turns. A gap over 240 ms or leap over nine semitones breaks a phrase. Step matches are limited to six semitones.
 
 The rule score weights scale fit by 40%, coverage by 19%, directional movement by 16%, phrase hits by 13%, Sa emphasis by 8% and ending on Sa by 4%. Square-root duration weighting reduces the influence of a single long note. Clips under ten seconds use this score directly.
 
@@ -138,11 +143,15 @@ logsumexp(scores for all ragas and tonics)
 
 This lets several possible tonics contribute during training. [train.py](../ml/train.py) scales features using the training fold, adds a squared-distance penalty toward a prior favoring the rule score and tonic energy, and optimizes with L-BFGS-B. The scale factors are absorbed into the exported weights. [lead_eval.py](../ml/lead_eval.py) fits a separate set on lead features.
 
+The mix model blends 70% of the full linear weights with 30% from a fit without the 15 contrast features. This limits the influence of spectral contrast in the presence of accompaniment. The lead model uses the full fit.
+
+Each model also learns a pitch distribution per raga. We log-transform the three 12-bin histograms with a 0.003 offset, remove each channel mean and normalize the 36 values together to unit length. For each training excerpt we rotate these vectors to each possible Sa and average them using the softmax of the labelled raga’s tonic scores. We sum aligned vectors by raga and divide by the number of examples plus three to reduce the influence of sparse classes. Each candidate receives four times the dot product with its corresponding template. All templates are learned inside the training fold.
+
 At inference, the app can use either model or average their scores **for the same raga and tonic** before sorting. Each raga’s strongest tonic determines its rank. Combined mode displays the lead notes and is available when both tracks have enough evidence and the clip lasts at least ten seconds. The note-overlap percentage describes scale fit. It is not a probability of correctness.
 
 ### Optional pair models
 
-[contour.js](../dist/contour.js) measures signed intervals, direction of arrival, holds, turns and slide destinations. A gap longer than 350 ms or a jump larger than nine semitones breaks a local contour. [pairs.py](../ml/pairs.py) fits a separate class-balanced logistic regression for each pair. The comparison adds twice the contour logit to the difference in general scores. This heuristic always chooses between the two names. It leaves the main ranking unchanged.
+[contour.js](../dist/contour.js) measures signed intervals, direction of arrival, holds, turns and slide destinations. A gap longer than 350 ms or a jump larger than nine semitones breaks a local contour. [pairs.py](../ml/pairs.py) fits a separate class-balanced logistic regression for each pair. For Des and Tilak Kamod the contour vote is shown separately because combining it reduced correct choices from 26 to 23. For Bhupali and Deshkar the comparison adds half the contour logit to the difference in general scores. This heuristic always chooses between the two names. It leaves the main ranking unchanged.
 
 ## Evaluation
 
@@ -150,13 +159,13 @@ Five-fold grouped cross-validation keeps recordings with the same normalized per
 
 | Input | Correct first | Correct within three |
 | --- | ---: | ---: |
-| Original mix | 148/507 (29.2%) | 263/507 (51.9%) |
-| Lead melody | 141/507 (27.8%) | 256/507 (50.5%) |
-| Combined | 149/507 (29.4%) | 281/507 (55.4%) |
+| Original mix | 154/507 (30.4%) | 287/507 (56.6%) |
+| Lead melody | 169/507 (33.3%) | 283/507 (55.8%) |
+| Combined | 166/507 (32.7%) | 295/507 (58.2%) |
 
-Combined scoring added 18 top-three hits and one first-place hit over the original mix. These results informed the default, so they are development estimates. They do not establish performance on a separate archive. Seventeen ragas have fewer than five excerpts. The [per-raga counts](../ml/coverage.csv) describe the original mix model. See [lead and combined predictions](../ml/lead-evaluation.csv) for the comparison.
+On the same 507 excerpts and folds, the previous combined model placed 149 first and 281 within three. The update gained 17 first-place and 14 top-three hits. The lead model has the highest first-choice count. Combined remains the default for its broader top-three coverage. These results informed the default, so they are development estimates. They do not establish performance on a separate archive. Seventeen ragas have fewer than five excerpts. The [per-raga counts](../ml/coverage.csv) describe the original mix model. See [lead and combined predictions](../ml/lead-evaluation.csv) for the comparison.
 
-With the correct pair supplied in advance, the pair models got 26 of 33 Des or Tilak Kamod examples and 22 of 28 Bhupali or Deshkar examples right. These are easier tasks than searching all 70 ragas. See [pair predictions](../ml/pair-evaluation.csv).
+With the correct pair supplied in advance, the pair models got 26 of 33 Des or Tilak Kamod examples and 23 of 28 Bhupali or Deshkar examples right. These are easier tasks than searching all 70 ragas. See [pair predictions](../ml/pair-evaluation.csv).
 
 The archive supplies raga labels, but no isolated reference stems or frame-level pitch labels. [The synthetic test](../test-melody.js) therefore uses a known sliding tone with vibrato, drone and rhythmic noise. On that mixture, median absolute pitch error was about 2.3 cents and the estimated lead improved signal-to-noise ratio by about 11.5 dB. Those figures apply to that test signal only.
 

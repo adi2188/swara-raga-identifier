@@ -34,3 +34,26 @@ for(const [query,n] of [['Bhoopali',1],['tilak kamod',1],['zzzz',0],['',library.
  assert.equal(content.items.filter(el=>!el.hidden).length,n,query)
 }
 console.log('Library and search passed for',library.length,'trained ragas')
+const {profiles,rank}=vm.runInContext('({profiles,rank})',ctx)
+for(const [n,u,d,,,,slug] of profiles){
+ assert(u.endsWith('^S')&&d.startsWith('^S'),n)
+ assert(content.innerHTML.includes('ragajunglism.org/ragas/'+slug+'/'),n)
+}
+assert(content.innerHTML.includes('ni↓ Sa ga Ma Pa ni Sa↑'))
+assert(content.innerHTML.includes('Sa↑ ni Dha Pa Ma Ga Re Ga Sa'))
+const phrase=gap=>rank([59,60,63].map((p,i)=>({p,len:6,gap:i===1?gap:0})),0)
+ .find(r=>r.name==='Bhimpalasi').hits.includes('NSg')
+const bhimpalasi=gap=>rank([58,60,63].map((p,i)=>({p,len:6,gap:i===1?gap:0})),0)
+ .find(r=>r.name==='Bhimpalasi').hits.includes('nSg')
+assert(!phrase(0))
+assert(bhimpalasi(0))
+assert(!bhimpalasi(1))
+const {leadModel,alignedChroma}=vm.runInContext('({leadModel,alignedChroma})',ctx)
+for(const trained of [model,leadModel]){
+ assert.equal(trained.weights.length,43)
+ for(const [name] of library)assert.equal(trained.centers[name].length,36)
+}
+const h=Array.from({length:12},(_,i)=>i===0?1:0)
+const aligned=alignedChroma([h,h,h])
+assert.equal(aligned[0][0],aligned[1][11])
+assert(Math.abs(Math.hypot(...aligned[0])-1)<1e-9)
