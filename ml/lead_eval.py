@@ -86,3 +86,6 @@ report['motion']=dict(zip(names,c.tolist()))
 report['weights']=weights.tolist()
 report['centers']=dict(zip(names,centers.tolist()))
 Path('dist/lead-model.js').write_text('const leadModel='+json.dumps(report,indent=2)+'\n')
+
+from confidence import calibrate
+calibrate(list(csv.DictReader(open('ml/lead-evaluation.csv'))),results)

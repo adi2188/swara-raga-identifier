@@ -35,6 +35,15 @@ nav a:hover{color:#985338;text-decoration:underline}
 #cancelMic{margin-top:12px}
 #micMessage{color:#533580}
 @media(max-width:480px){#choices button{width:90%}}
+.confidence{color:#533580;margin:8px 0 16px;font-weight:600}
+.confidence p{font-size:14px;font-weight:400;margin:6px 0}
+#feedback{background:#f5f0fa;padding:16px;border-radius:16px;margin:18px 0}
+#feedback label{font-weight:600}
+#feedback div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
+#results #known{background:white;flex:1;max-width:100%;min-width:min(220px,100%);padding:11px}
+#sendVote{margin:0;font-size:14px;padding:12px 18px}
+#voteStatus{margin:6px 0 0;color:#533580}
+#voteStatus:empty{display:none}
 </style>
 <header><strong><svg width="37" height="36" viewBox="0 0 38 36" stroke="#613f90" stroke-width="3.4" stroke-linecap="round"><path d="M3 16v4m6-11v18m6-23v28m6-20v12m6-17v22m6-15v8"/></svg>Swara</strong><nav><button onclick="guide(0)">How it works</button><button onclick="guide(1)">Raga library</button><a href="https://github.com/adi2188/swara-raga-identifier/blob/main/docs/methodology.md" target="_blank" rel="noopener noreferrer" aria-label="Methodology on GitHub (opens in a new tab)">Methodology</a></nav></header>
 <main>
@@ -68,4 +77,4 @@ nav a:hover{color:#985338;text-decoration:underline}
 <button id="cancelMic">Cancel</button>
 </dialog>
 <dialog id="info"><button style="float:right" onclick="this.parentNode.close()">Close</button><div id="content"></div></dialog>
-<script src="features.js"></script><script src="model.js"></script><script src="engine.js"></script><script src="contour.js"></script><script src="lead-model.js"></script><script src="phrases.js"></script><script src="trajectory.js"></script><script src="octave.js"></script><script src="predominant.js"></script><script src="melody.js"></script><script src="app.js"></script><script src="listen.js"></script><script src="recorder.js"></script></html>
+<script src="features.js"></script><script src="model.js"></script><script src="engine.js"></script><script src="contour.js"></script><script src="lead-model.js"></script><script src="phrases.js"></script><script src="trajectory.js"></script><script src="octave.js"></script><script src="predominant.js"></script><script src="melody.js"></script><script src="confidence.js"></script><script src="feedback.js"></script><script src="app.js"></script><script src="listen.js"></script><script src="recorder.js"></script></html>

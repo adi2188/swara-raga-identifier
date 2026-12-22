@@ -200,6 +200,14 @@ The model uses pitch classes and short contexts. It cannot capture an entire ala
 
 [contour.js](../dist/contour.js) measures signed intervals, direction of arrival, holds, turns and slide destinations. A gap longer than 350 ms or a jump larger than nine semitones breaks a local contour. [pairs.py](../ml/pairs.py) fits a separate class-balanced logistic regression for each pair. For Des and Tilak Kamod the contour vote is shown separately because combining it reduced correct choices from 26 to 23 in a previous 33-recording experiment. For Bhupali and Deshkar the comparison adds half the contour logit to the difference in general scores. This heuristic always chooses between the two names. It leaves the main ranking unchanged.
 
+## Confidence and feedback
+
+For each of the three analysis modes, [calibration](../ml/confidence.py) uses one out-of-fold prediction per recording. Swara measures the score gap between the best two **distinct ragas**, using each raga’s best tonic. It sorts the 575 gaps into five equally sized groups and merges adjacent groups if their observed accuracy decreases with increasing margin. [The table](../ml/confidence.csv) gives the sample counts, lower boundaries and hit rates.
+
+In combined mode the five observed hit rates are 20%, 28%, 40%, 47% and 68%. The UI shows the nearest whole percent and the underlying counts. These are development-set frequencies with uncertainty, not independently validated probabilities for individual recordings. Unfamiliar ragas and poor recordings can still produce large gaps. Manual Sa and clips under ten seconds use different scoring conditions, so the app withholds the percentage. The scale overlap percentage measures a separate quantity.
+
+The feedback endpoint accepts only structured, voluntary labels and prediction metadata. The [storage notes](../hosting/README.md) describe access and limitations. The built-in samples have known labels and are excluded from feedback.
+
 ## Evaluation
 
 Five-fold grouped cross-validation keeps recordings with the same normalized performer tag together. Each fold fits its own scales and weights on the other four folds. After evaluation the release models are refitted on all available examples. The archive tags approximate performer identity. Unrecognized aliases and related performances can cross folds.

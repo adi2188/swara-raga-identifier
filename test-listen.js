@@ -44,7 +44,7 @@ const ctx=vm.createContext({
  document,Option:function(){},window:{addEventListener(){}},Worker,OfflineAudioContext,Blob,
  setTimeout,console,URL:{createObjectURL(b){const id='blob:'+serial++;urls.set(id,b);return id},revokeObjectURL(id){urls.delete(id)}}
 })
-for(const file of ['features','model','engine','contour','lead-model','phrases','trajectory','octave','predominant','melody','app','listen'])vm.runInContext(script(file+'.js'),ctx)
+for(const file of ['features','model','engine','contour','lead-model','phrases','trajectory','octave','predominant','melody','confidence','feedback','app','listen'])vm.runInContext(script(file+'.js'),ctx)
 const get=k=>states.get(k)
 ;(async()=>{
  input=ctx.sample([-1,2,4,6,7,9,11,12,11,9,7,6,4,2,0],261.63)

@@ -10,6 +10,14 @@ Choose **Record audio** and allow microphone access. Aim for 30–90 seconds of 
 
 Microphone capture runs locally and requires HTTPS or localhost, a microphone and browser support for AudioWorklet. File upload remains available without microphone permission.
 
+## Confidence and feedback
+
+Open **Estimated confidence** under a result to see how often Swara got a similar prediction right in performer-grouped testing. An estimate requires automatic Sa and at least ten seconds of audio. See the [confidence table](ml/confidence.csv).
+
+For uploaded and recorded audio, choose **Do you know the raga?** to confirm, correct or flag a raga outside the library. Only **Send feedback** submits a response. Swara records the suggested and reported labels, analysis mode, automatic or manual Sa setting, confidence if available, model version, timestamp and a random submission ID. The feedback database stores no audio, filename or pitch trace. Responses are unverified and do not automatically retrain the model.
+
+The static local server below supports analysis. Feedback requires the [Worker and D1 database](hosting/README.md).
+
 ## Acknowledgements and citations
 
 Swara owes most of its training data and much of its musical vocabulary to **Rajan P. Parrikar** and the [Rajan Parrikar Music Archive](https://www.parrikar.org/). We thank him for preserving these performances, placing them in context and explaining what to listen for. We also acknowledge the vocalists, instrumentalists, accompanists, composers, teachers and collectors whose work the archive documents.
