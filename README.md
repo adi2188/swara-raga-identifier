@@ -4,6 +4,12 @@ Swara suggests Hindustani classical ragas from a recording. It estimates **Sa** 
 
 [Methodology and diagrams](docs/methodology.md) · [Source index](docs/sources.md) · [Training instructions](ml/README.md) · [Per-raga results](ml/sequence-evaluation.csv)
 
+## Record directly in Swara
+
+Choose **Record audio** and allow microphone access. Aim for 30–90 seconds of clear melody. Stop whenever you like, or let Swara stop at two minutes. Switching tabs or locking the device stops an active recording. Listen back, save a WAV, record again or choose **Analyze recording**. Save any take you want to keep before discarding it or leaving the page.
+
+Microphone capture runs locally and requires HTTPS or localhost, a microphone and browser support for AudioWorklet. File upload remains available without microphone permission.
+
 ## Acknowledgements and citations
 
 Swara owes most of its training data and much of its musical vocabulary to **Rajan P. Parrikar** and the [Rajan Parrikar Music Archive](https://www.parrikar.org/). We thank him for preserving these performances, placing them in context and explaining what to listen for. We also acknowledge the vocalists, instrumentalists, accompanists, composers, teachers and collectors whose work the archive documents.

@@ -54,7 +54,7 @@ function guide(lib){
    <p>Phrase cues<br>${phrases.split(' ').map(spell).join(' · ')}</p>
    <p>${m.labels[n]} training excerpts${m.labels[n]<5?' · Limited data':''} ${article?'<br><a target="_blank" rel="noopener" href="https://www.parrikar.org/hindustani/'+article+'/">Read the Parrikar essay</a>':''}</p></details>`).join(''):
   `<h2>How it works</h2>
-   <p>Choose a clear passage, ideally 30–90 seconds. The first two minutes are analyzed on your device. Every 10 ms a neural network and a harmonic tracker score possible lead pitches. Swara follows a continuous path through those pitches and separates nearby harmonics. The accompaniment is the remaining signal. Combined mode scores each possible Sa using spectral and melodic evidence, then adds continuous movement and learned three-note sequences to the average of the lead and original scores. Its swaras and phrase matches describe the lead. Choose Original mix for the earlier 30 ms pitch detector. Listening and raga analysis have separate controls.</p>
+   <p>Choose a file or use Record audio to capture up to two minutes. Aim for 30–90 seconds of clear melody. The first two minutes are analyzed on your device. Every 10 ms a neural network and a harmonic tracker score possible lead pitches. Swara follows a continuous path through those pitches and separates nearby harmonics. The accompaniment is the remaining signal. Combined mode scores each possible Sa using spectral and melodic evidence, then adds continuous movement and learned three-note sequences to the average of the lead and original scores. Its swaras and phrase matches describe the lead. Choose Original mix for the earlier 30 ms pitch detector. Listening and raga analysis have separate controls.</p>
    <p>A model trained on ${m.count} excerpts across ${Object.keys(m.labels).length} ragas ranks ${library.length} patterns at twelve possible tonics. It compares each passage with learned pitch distributions for each raga and weighs note movements, approximate slides, resting notes and characteristic phrases. Clips under ten seconds use phrase and scale rules alone. Set Sa manually if you know it.</p>
    <p>For closely related ragas, the separate comparison shows the general ranking alongside a classifier trained on the direction and size of pitch changes, turns, slides and the length of notes after a leap. The contour also contributes to the final choice for Bhupali and Deshkar.</p>
    <p>The training set includes ${m.catalogue} excerpts from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vpl/catalogue/">Vijaya Parrikar Library</a>. Additional audio and hand-coded phrase cues come from the <a target="_blank" rel="noopener" href="https://www.parrikar.org/vault/">Rajan Parrikar Music Archive essays</a>. George Howlett’s <a target="_blank" rel="noopener" href="https://ragajunglism.org/ragas/masterlist/">Raga Junglism</a> contributes ${leadModel.sources['ragajunglism.org'].count} excerpts and additional pakad and chalan patterns. The <a href="https://www.scribd.com/doc/232967240/Rag" target="_blank" rel="noopener">Rag table</a> contributes selected phrase cues.</p>
@@ -129,12 +129,12 @@ function show(){
  }
 }
 $('sa').onchange=show
-function wav(x){
+function wav(x,rate=16000){
  const b=new ArrayBuffer(44+2*x.length),v=new DataView(b)
  for(const [offset,tag] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']]){
   for(let i=0;i<4;i++)v.setUint8(offset+i,tag.charCodeAt(i))
  }
- for(const [i,n] of [[4,b.byteLength-8],[16,16],[20,65537],[24,16000],[28,32000],[32,1048578],[40,b.byteLength-44]])v.setUint32(i,n,true)
+ for(const [i,n] of [[4,b.byteLength-8],[16,16],[20,65537],[24,rate],[28,2*rate],[32,1048578],[40,b.byteLength-44]])v.setUint32(i,n,true)
  x.forEach((a,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,a))*32767,true))
  return new Blob([b],{type:'audio/wav'})
 }
@@ -156,7 +156,7 @@ function playSample(){
 }
 async function analyze(file,label,button){
  if(busy||!file)return
- busy=true;audio.pause();$('results').hidden=true;$('start').hidden=false
+ busy=true;$('record').disabled=true;audio.pause();$('results').hidden=true;$('start').hidden=false
  const status=$('status')
  status.textContent='Reading audio…'
  try{
@@ -180,7 +180,7 @@ async function analyze(file,label,button){
  $('start').hidden=true;$('results').hidden=false;status.textContent=''
  installTracks(x,tracks)
  }catch(e){$('results').hidden=true;$('start').hidden=false;audio.pause();active=null;syncButtons();status.textContent=e.constructor===Error?e.message:'Unable to decode audio. Try a WAV or MP3 file.'}
- finally{busy=false}
+ finally{busy=false;$('record').disabled=false}
 }
 $('reset').onclick=()=>{audio.pause();releaseStems();audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);url=null;active=null;syncButtons();$('results').hidden=true;$('start').hidden=false}
 $('browse').onclick=()=>$('file').click()
