@@ -44,6 +44,52 @@ nav a:hover{color:#985338;text-decoration:underline}
 #sendVote{margin:0;font-size:14px;padding:12px 18px}
 #voteStatus{margin:6px 0 0;color:#533580}
 #voteStatus:empty{display:none}
+@media (prefers-color-scheme: dark){
+ :root{
+  color-scheme:dark;
+  --night:#15131e; --card:#252130; --inset:#1b1826;
+  --ink:#fff7ef; --soft:#d2c9dc; --accent:#d4baff;
+  --line:#484055; --edge:#9281a9; --peach:#ffbb92
+ }
+ body{background:var(--night);color:var(--ink)}
+ header{background:#191625;border-color:var(--line)}
+ header strong svg{stroke:var(--accent)}
+ main{background:linear-gradient(#191625,#332744 240px,#975467 435px,var(--night) 580px)}
+ @media(max-width:760px){#art>svg{opacity:.24}}
+ #art circle{fill:#ffcf9c;filter:drop-shadow(0 0 20px #ffaf7455)}
+ #art>path{stroke:#d9bfd4}
+ #art>rect[filter]{opacity:.055}
+ #hills path:nth-child(1){fill:#ad6577}
+ #hills path:nth-child(2){fill:#874f71}
+ #hills path:nth-child(3){fill:#68456b}
+ #hills path:nth-child(4){fill:#4e3a60}
+ #hills path:nth-child(5){fill:#352d4b}
+ #hills path:nth-child(6){fill:#201d32}
+ #fade stop{stop-color:var(--night)}
+ p,small{color:var(--soft)}
+ main>p,h1{text-shadow:0 1px 8px #191625}
+ main>p{color:#f3e8f4}
+ .panel,dialog{background:var(--card);border-color:#544861;box-shadow:0 16px 46px #09051266}
+ dialog::backdrop{background:#090612bb}
+ #drop,#feedback,#pitchPanel,#compare{background:var(--inset)}
+ #drop{border-color:var(--edge)}
+ #drop.over{background:#443457;border-color:var(--accent)}
+ #wave rect[fill="#7755aa"]{fill:#ba9ae9}
+ #wave rect[fill="#db906a"]{fill:var(--peach)}
+ .row,#content details{border-color:var(--line)}
+ .play,#micLevel{background:#443457;color:var(--accent)}
+ #micLevel div{background:var(--accent)}
+ .primary{background:var(--accent);color:#281839}
+ .primary:hover{background:#e6d5ff;color:#281839}
+ #record,#again{color:var(--accent);background:var(--card);border-color:var(--edge)}
+ #record:hover,#again:hover,.row:hover .play{background:#49395f;color:var(--ink)}
+ #stopMic{background:#ffaaa4;color:#36121a}
+ select,#search,#results #known,#compare select{background:#30293e;color:var(--ink);border-color:var(--edge)}
+ #search::placeholder{color:var(--soft)}
+ a,#downloads a,#recorder a,#micMessage,.confidence,#voteStatus,#pitchValue{color:var(--accent)}
+ #status,button:hover,nav a:hover,#downloads a:hover,#recorder a:hover{color:var(--peach)}
+ :focus-visible{outline:3px solid var(--peach);outline-offset:3px}
+}
 </style>
 <header><strong><svg width="37" height="36" viewBox="0 0 38 36" stroke="#613f90" stroke-width="3.4" stroke-linecap="round"><path d="M3 16v4m6-11v18m6-23v28m6-20v12m6-17v22m6-15v8"/></svg>Swara</strong><nav><button onclick="guide(0)">How it works</button><button onclick="guide(1)">Raga library</button><a href="https://github.com/adi2188/swara-raga-identifier/blob/main/docs/methodology.md" target="_blank" rel="noopener noreferrer" aria-label="Methodology on GitHub (opens in a new tab)">Methodology</a></nav></header>
 <main>

@@ -67,7 +67,10 @@ function switchStem(){
  audio.playbackRate=rate
  if(playing)playSample()
 }
+const pitchTheme=window.matchMedia?.('(prefers-color-scheme: dark)')
+pitchTheme?.addEventListener?.('change',()=>drawPitch())
 function drawPitch(){
+ const dark=pitchTheme?.matches
  if(!recording)return
  const {hz,duration}=recording
  const t=audio.currentTime||0
@@ -85,12 +88,12 @@ function drawPitch(){
  ctx.font='12px system-ui'
  for(let m=bottom;m<=top;m+=Math.ceil((top-bottom)/4)){
   const y=yy(m)
-  ctx.fillStyle='#685c77';ctx.fillText(Math.round(110*2**(m/12)),3,y+4)
-  ctx.fillStyle='#e7e0ef';ctx.fillRect(43,y,w-54,1)
+  ctx.fillStyle=dark?'#d2c9dc':'#685c77';ctx.fillText(Math.round(110*2**(m/12)),3,y+4)
+  ctx.fillStyle=dark?'#484055':'#e7e0ef';ctx.fillRect(43,y,w-54,1)
  }
- ctx.fillStyle='#685c77';ctx.fillText(start.toFixed(1)+'s',43,h-4)
+ ctx.fillStyle=dark?'#d2c9dc':'#685c77';ctx.fillText(start.toFixed(1)+'s',43,h-4)
  ctx.textAlign='right';ctx.fillText((start+width).toFixed(1)+'s',w-10,h-4)
- ctx.strokeStyle='#633b94';ctx.lineWidth=2;ctx.beginPath()
+ ctx.strokeStyle=dark?'#d4baff':'#633b94';ctx.lineWidth=2;ctx.beginPath()
  let previous=0
  for(let i=first;i<last;i++){
   const f=hz[i]
@@ -102,7 +105,7 @@ function drawPitch(){
   previous=f
  }
  ctx.stroke()
- if(t<=duration){ctx.fillStyle='#c06034';ctx.fillRect(xx(t),5,2,h-25)}
+ if(t<=duration){ctx.fillStyle=dark?'#ffbb92':'#c06034';ctx.fillRect(xx(t),5,2,h-25)}
  const f=hz[Math.floor(t*100)]
  $('pitchValue').textContent=t>=duration?'End of analysis':f?f.toFixed(1)+' Hz':'No clear pitch'
  graph.onclick=e=>{
