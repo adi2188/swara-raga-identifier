@@ -33,6 +33,8 @@ results=np.zeros((len(records),3,len(names)))
 ablation=np.zeros((len(records),4,len(names)))
 auto=np.zeros(len(records),int)
 joint=auto.copy()
+export_scores = len(sys.argv)==4 and sys.argv[2]=='--probe-scores'
+probe_scores = []
 for fold in range(5):
     test=folds==fold
     train=~test
@@ -45,6 +47,11 @@ for fold in range(5):
     motion=(v[test]@c.T).transpose(0,2,1)
     aligned=base+(z@w)[:,None]+(v@c.T).transpose(0,2,1)
     table=learn_phrases(tokens[use],labels[use],aligned[use])
+    if export_scores:
+        full=aligned+phrase_scores(tokens,table)
+        full[~valid]=original[~valid]
+        probe_scores.append(full)
+        continue
     final=aligned[test]+phrase_scores(tokens[test],table)
     auto[test]=prior.argmax(1)
     joint[test]=final.max(1).argmax(1)
@@ -53,6 +60,9 @@ for fold in range(5):
     results[test,0]=original[test].max(axis=2)
     results[test,1]=melody[test].max(axis=2)
     results[test,2]=final.max(axis=2)
+if export_scores:
+    np.save(sys.argv[3],probe_scores)
+    sys.exit(0)
 for i in range(4):
     hits=np.argsort(-ablation[:,i])==labels[:,None]
     print('Ablation',i,hits[:,0].sum(),hits[:,:3].sum(),flush=True)

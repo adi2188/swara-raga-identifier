@@ -43,3 +43,24 @@ Open [localhost:3000](http://localhost:3000) and try **Tilak Kamod with drone an
 In five-fold testing grouped by performer tags, combined scoring placed the labelled raga first on **233 of 575** excerpts and in the top three on **369 of 575**. Treat the suggestions as a listening aid. The displayed note-overlap percentage measures how much of the detected melody fits a scale. Several ragas can share that scale.
 
 For a closer look, see [how evaluation works](docs/methodology.md#evaluation), [individual predictions](ml/lead-evaluation.csv) and [the two-raga comparisons](ml/pair-evaluation.csv).
+
+## Recognition experiments
+
+On the same 575 excerpts, the best offline blend placed the labelled raga first **245 times (42.6%)**, up from 233 (40.5%) for the browser model. It corrected 36 first choices and introduced 24 errors. The 95% interval for the change spans −0.3 to +4.5 percentage points. These experiments reuse the same folds, so the gain needs independent validation.
+
+Aligning pitch to Sa helped the spectral encoder most. The blend without contrastive loss already reached 244 correct first choices. The browser model remains unchanged.
+
+| Experiment | What we learned |
+|---|---|
+| [Swara tokens and Pythia](ml/TOKEN_PROBE.md) | Simple note and note-pair counts outperformed frozen language-model features. |
+| [MERT and the contour transformer](ml/AUDIO_PROBE.md) | The contour blend gained five first choices. Frozen MERT features from short excerpts reduced accuracy. |
+| [Tonic normalization and contrastive learning](ml/CONTRAST.md) | Aligning to Sa raised standalone encoder accuracy from 7.1% to 22.8%. Contrastive training brought it to 24.0%. |
+| [Spectrogram CNN, hard negatives, Sa and VGGish](ml/SPECTRAL.md) | Hard negatives had mixed effects on similar ragas. The alternative tonic estimators did not beat the current one on ten annotated clips. |
+
+To check the reported results without downloading audio or weights, run the following from the repository root with Python and NumPy.
+
+```sh
+for file in ml/*-predictions.csv; do
+  python ml/probe_stats.py "$file"
+done
+```
